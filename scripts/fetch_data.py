@@ -193,6 +193,15 @@ STATIC_SOURCES: list[dict[str, Any]] = [
         "expect_non_html": True,
     },
     {
+        "id": "johnson2023_moesm3_table_s1_xlsx",
+        "category": "motif_baseline",
+        "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-022-05575-3/MediaObjects/41586_2022_5575_MOESM3_ESM.xlsx",
+        "rel_path": "johnson2023/41586_2022_5575_MOESM3_ESM.xlsx",
+        "release_tag": "Johnson_Nature_2023",
+        "license": "Open Journal Supplementary Data",
+        "expect_non_html": True,
+    },
+    {
         "id": "johnson2023_moesm4_pssm_xlsx",
         "category": "motif_baseline",
         "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-022-05575-3/MediaObjects/41586_2022_5575_MOESM4_ESM.xlsx",
