@@ -1,0 +1,11 @@
+subtype_stratum,n_models_total,n_chronos,n_chronos_and_avana_growth,n_chronos_and_multilib_growth,n_chronos_and_media,n_chronos_and_screen_lib,n_chronos_avana_and_media,n_chronos_and_prolif_index,passes_n15_multicov_rule
+ALL_CANCER_BREAST,92,53,48,53,50,53,47,50,true
+HER2+_primary_inclusive,33,19,17,19,19,19,17,18,true
+HER2+_pure_sensitivity,23,14,13,14,14,14,13,13,false
+HR+_HER2+_double_pos,10,5,4,5,5,5,4,5,false
+TNBC_primary_inclusive,34,25,24,25,24,25,23,25,true
+TNBC_basal_only_sensitivity,31,22,21,22,21,22,20,22,true
+TNBC_luminal_LAR,3,3,3,3,3,3,3,3,false
+Luminal_primary,13,7,6,7,6,7,6,6,false
+Unannotated_breast_cancer,12,2,1,2,1,2,1,1,false
+Non-Cancerous_excluded,4,0,0,0,0,0,0,0,false

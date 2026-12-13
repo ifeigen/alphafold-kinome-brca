@@ -1,0 +1,57 @@
+{
+  "stage": "stage0_harmonize",
+  "mode": "smoke",
+  "seed": 20261213,
+  "elapsed_sec": 25.893,
+  "peak_rss_mb": 735.43,
+  "timestamp_utc": "2026-12-13T23:17:57.923209+00:00",
+  "summary": {
+    "n_cptac_tumors": 122,
+    "site_attrition": {
+      "total_cptac_phospho_rows": 38751,
+      "pdc000121_refseq_sites_loaded": 23356,
+      "localized_1_1_total": 25914,
+      "localized_1_1_st": 25698,
+      "localized_1_1_py": 216,
+      "unlocalized_1_0_total": 6926,
+      "cis_double_2_2_total": 3150,
+      "mapping_tier_counts": {
+        "canonical_gene_aa_verified": 14729,
+        "non_1_1_or_unlocalized": 9687,
+        "cis_double_aa_verified": 2987,
+        "exact_pdc_refseq_aa_verified": 7221,
+        "unmapped_dropped": 1372,
+        "isoform_rescued": 2755
+      },
+      "md5_verification": {
+        "checked": 0,
+        "matched": 0,
+        "drifted": 0,
+        "unisave_rescued": 0
+      }
+    },
+    "afk_rows_streamed": 100,
+    "afk_matrix_shape": [
+      100,
+      372
+    ],
+    "gps6_stats": {
+      "raw_hm_st_rows": 22223,
+      "mouse_st_rows": 3846,
+      "family_rows_expanded": 2158,
+      "unmapped_kinase_rows": 415,
+      "expanded_exclusion_rows": 31605
+    },
+    "sugi_stats": {
+      "raw_st_rows": 91925,
+      "substrate_mapped_rows": 85714,
+      "kinase_mapped_rows": 80171
+    },
+    "signor_delta": {
+      "signor4_unique_st_tuples": 9407,
+      "phosphosignor_unique_st_tuples": 9401,
+      "overlap_tuples": 9401,
+      "phosphosignor_only_delta_tuples": 0
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "stage": "stage5_q3a",
+  "mode": "smoke",
+  "seed": 20261213,
+  "elapsed_sec": 2.673,
+  "peak_rss_mb": 881.85,
+  "timestamp_utc": "2026-12-13T23:18:38.779243+00:00",
+  "summary": {
+    "n_candidates_tested": 5,
+    "n_discovery_rows": 35,
+    "n_control_rows": 28
+  }
+}

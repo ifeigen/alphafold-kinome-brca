@@ -1,0 +1,21 @@
+{
+  "stage": "stage1_batch_audit",
+  "mode": "smoke",
+  "seed": 20261213,
+  "elapsed_sec": 2.241,
+  "peak_rss_mb": 735.43,
+  "timestamp_utc": "2026-12-13T23:18:00.255729+00:00",
+  "summary": {
+    "n_sites_audited": 300,
+    "combat_diag": {
+      "mod": null,
+      "multiplex_mode": "average_constituent_plexes",
+      "n_single_plex_samples": 115,
+      "n_multiplex_samples": 7,
+      "n_single_plex_batches": 15,
+      "n_features_total": 300,
+      "n_features_adjusted": 300
+    },
+    "n_wu2011_residualized": 285
+  }
+}

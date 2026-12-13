@@ -1,0 +1,110 @@
+{
+  "project": "alphafold-kinome-brca",
+  "mode": "smoke",
+  "seed": 20261213,
+  "pythonhashseed_env": "20261213",
+  "git_head_sha": "a0d1730045e71ea1cf50c656cd91118fa11ccb30",
+  "timestamp_utc": "2026-12-13T23:18:54.815582+00:00",
+  "python_version": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+  "package_versions": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "polars": "2.2.0",
+    "pyarrow": "26.0.1",
+    "scipy": "1.18.1",
+    "statsmodels": "0.15.0",
+    "scikit-learn": "1.10.0",
+    "openpyxl": "3.1.5",
+    "rdata": "1.1.0",
+    "rdkit": "2026.9.3",
+    "pytest": "9.2.0",
+    "requests": "2.34.2"
+  },
+  "stage_timings_sec": {
+    "stage0_harmonize": 25.893,
+    "stage1_batch_audit": 2.241,
+    "stage2_q1a_q1b": 8.493,
+    "stage3_q1c": 24.34,
+    "stage4_q2": 2.642,
+    "stage5_q3a": 2.673,
+    "stage6_q3b": 15.618
+  },
+  "total_elapsed_sec": 82.533,
+  "peak_rss_mb": 881.85,
+  "dataset_manifest_sha256": "63e8136c5b98380ec620f7ccfd5e3bf1d7e13851430087e864fb9122543b440f",
+  "outputs": {
+    "results/smoke/checkpoints/stage0_harmonize.done.json": {
+      "bytes": 1519,
+      "sha256": "321f3acb29bec6ef8422b9daf01746d2c739d82e6298cec4aaa3db4474a25136"
+    },
+    "results/smoke/q2_leek_batch_audit_pre.json": {
+      "bytes": 9187,
+      "sha256": "705ffb6c8c890e52d541f3736ee71e9981970fc4ee249f613a18d5cbc22f68ed"
+    },
+    "results/smoke/checkpoints/stage1_batch_audit.done.json": {
+      "bytes": 528,
+      "sha256": "069986e52c92d42efe06443a5cb9d223a439b0ace9575b4cbc95e60c1dd93c3e"
+    },
+    "results/smoke/q1b_ghost_kinase_grid.csv": {
+      "bytes": 1182,
+      "sha256": "137175a514f2a7f2996e1d9d3df9b1516af2d38aeb7de510a9c854c4b19acb21"
+    },
+    "results/smoke/checkpoints/stage2_q1a_q1b.done.json": {
+      "bytes": 1268,
+      "sha256": "c1be96786fe6d0fe48522f39ff0693a2f84812a969f6d78c3528e1ea0fba8ae6"
+    },
+    "results/smoke/q1c_cv_summary.json": {
+      "bytes": 178,
+      "sha256": "918817385b3e5dc52139d78bae9894a9e5b78ed39ba94d6892584911b23b6a38"
+    },
+    "results/smoke/checkpoints/stage3_q1c.done.json": {
+      "bytes": 381,
+      "sha256": "11395d93fdfdc5c357d3b73aa8bcb3d1c6e2a4d070fa068c6c29de1a2afc7860"
+    },
+    "results/smoke/q2a_her2_raw_dark_sites.csv": {
+      "bytes": 17870,
+      "sha256": "b7d1de11400175283ff7eeb8a45898a051eecdac3559b57f6da1751a57b535f6"
+    },
+    "results/smoke/q2b_her2_ksea.csv": {
+      "bytes": 79804,
+      "sha256": "6cd0d425de978e803a2e7d8dc2375a098d4166327727889cfab5f50ebf723e9c"
+    },
+    "results/smoke/q2c_her2_bootstrap_stability.csv": {
+      "bytes": 19949,
+      "sha256": "ed05cc778ba3fa208bf0cf7a997bacca8b6f4198d598277a4f5904f19ae01e7a"
+    },
+    "results/smoke/checkpoints/stage4_q2.done.json": {
+      "bytes": 811,
+      "sha256": "2d6ac79a30ddea9300baa17a2edd33ce53b10955e180f1fcfc469cefa9b61e48"
+    },
+    "results/smoke/q3a_cellline_intersection_counts.csv": {
+      "bytes": 699,
+      "sha256": "d099d568b72b19565b71b55dee4102175b4de67c852d951fa648730da266f5c2"
+    },
+    "results/smoke/q3a_her2_discovery.csv": {
+      "bytes": 8579,
+      "sha256": "06dad83bca2bc0fb1dcc19fbf8ee41f2a254752dfb9e2cfde05409d9d66de7ae"
+    },
+    "results/smoke/q3a_her2_controls.csv": {
+      "bytes": 6091,
+      "sha256": "c5368d1d599fd7faa831480c269afd48f7f95defd3b9edccdd204ea605d672d6"
+    },
+    "results/smoke/checkpoints/stage5_q3a.done.json": {
+      "bytes": 274,
+      "sha256": "378a2f93da02f0100917de8104cceda33c7c795597681c50a0b9694ec768e97a"
+    },
+    "results/smoke/q3b_candidate_compounds.csv": {
+      "bytes": 15326,
+      "sha256": "c77dd291976999030e7b9113eb3f0baa6f45b60ada09115303274b6118851ef8"
+    },
+    "results/smoke/q3b_excluded_compounds_log.csv": {
+      "bytes": 64,
+      "sha256": "acfb4f8b88e7d5844801842b4d3fb134875775aa7f0287c79331b2cd3d2cae8c"
+    },
+    "results/smoke/checkpoints/stage6_q3b.done.json": {
+      "bytes": 319,
+      "sha256": "167db87864582cd9b12c22d468f1d07c449c51a9ba737f6ef8c3462a9bff99fa"
+    }
+  }
+}
