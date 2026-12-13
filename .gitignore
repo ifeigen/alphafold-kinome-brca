@@ -1,0 +1,19 @@
+# Python environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Raw bulk downloads (>10 MB; tracked via SHA-256 in data/dataset_manifest.json)
+data/raw/
+data/cache/
+
+# Large derived binary tensors (regenerated deterministically from pinned raw data)
+data/processed/*.npz
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
