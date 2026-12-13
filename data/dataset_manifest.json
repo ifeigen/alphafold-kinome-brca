@@ -375,8 +375,11 @@
       "expected_bytes": 428678699,
       "expected_md5": "6edf7ade09b9b34199210b559d4745d3",
       "license": "CC BY 4.0",
-      "status": "pending_large_download",
-      "note": "Download via browser or `scripts/fetch_data.py --depmap --stream-depmap-breast` (max_time=3600s)."
+      "status": "verified_local",
+      "note": "Download via browser or `scripts/fetch_data.py --depmap --stream-depmap-breast` (max_time=3600s).",
+      "bytes": 428678699,
+      "md5": "6edf7ade09b9b34199210b559d4745d3",
+      "sha256": "3d8f3ec6dbf2db7ff834b79b508622ec0b226f3518003fe96ecf5a4fcf167e3b"
     },
     {
       "id": "depmap_24q4_omics_expression",
@@ -387,8 +390,11 @@
       "expected_bytes": 506628654,
       "expected_md5": "71794802b750ce77c422dad0720a40af",
       "license": "CC BY 4.0",
-      "status": "pending_large_download",
-      "note": "Download via browser or `scripts/fetch_data.py --depmap --stream-depmap-breast` (max_time=3600s)."
+      "status": "verified_local",
+      "note": "Download via browser or `scripts/fetch_data.py --depmap --stream-depmap-breast` (max_time=3600s).",
+      "bytes": 506628654,
+      "md5": "71794802b750ce77c422dad0720a40af",
+      "sha256": "2a71dc94110efcc0221eae821bb93a9f03b54bea16f005818911a09d33383d56"
     }
   ]
 }
