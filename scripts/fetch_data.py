@@ -486,10 +486,13 @@ def fetch_depmap_24q4(include_large: bool = True) -> tuple[list[dict[str, Any]],
 
 
 def stream_depmap_breast_subset() -> list[dict[str, Any]]:
-    """Stream-filter DepMap 24Q4 large matrices row-by-row (< 50 MB RAM) to breast models only."""
+    """
+    Stream-filter DepMap 24Q4 large matrices row-by-row (< 50 MB RAM) to breast models only,
+    writing directly to the canonical paths consumed by `src/run_pipeline.py` and `tests/test_q3a.py`
+    (Gate V2 HB-6 path unification).
+    """
     raw_dir = RAW_DIR / "depmap_24q4"
-    out_dir = PROCESSED_DIR / "depmap_24q4_breast"
-    out_dir.mkdir(parents=True, exist_ok=True)
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     model_path = raw_dir / "Model.csv"
     if not model_path.exists():
         raise FileNotFoundError(f"Missing {model_path}; download DepMap 24Q4 first.")
@@ -499,20 +502,20 @@ def stream_depmap_breast_subset() -> list[dict[str, Any]]:
     brca_ids = set(brca_df["ModelID"].astype(str))
     records: list[dict[str, Any]] = []
 
-    def save_parquet(df: pd.DataFrame, name: str, rec_id: str) -> None:
-        p = out_dir / name
-        df.to_parquet(p, index=False)
-        s256, smd5 = sha256_and_md5(p)
+    def save_parquet(df: pd.DataFrame, dst_path: Path, rec_id: str) -> None:
+        dst_path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_parquet(dst_path, index=False, compression="zstd")
+        s256, smd5 = sha256_and_md5(dst_path)
         records.append(
             {
                 "id": rec_id,
                 "category": "depmap_24q4_breast_processed",
                 "source_url": f"Derived from DepMap 24Q4 ({DEPMAP_24Q4_DOI})",
-                "local_path": str(p.relative_to(REPO_ROOT)),
+                "local_path": str(dst_path.relative_to(REPO_ROOT)),
                 "release_tag": "DepMap_24Q4_Public_Breast_Only",
                 "license": "CC BY 4.0",
                 "fetched_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
-                "size_bytes": p.stat().st_size,
+                "size_bytes": dst_path.stat().st_size,
                 "sha256": s256,
                 "md5": smd5,
                 "row_count": len(df),
@@ -521,25 +524,12 @@ def stream_depmap_breast_subset() -> list[dict[str, Any]]:
             }
         )
 
-    save_parquet(brca_df, "model_breast.parquet", "depmap_breast_model")
-
-    for src_name, dst_name, rec_id, id_col in [
-        ("ModelCondition.csv", "model_condition_breast.parquet", "depmap_breast_model_condition", "ModelID"),
-        ("CRISPRInferredModelGrowthRate.csv", "inferred_growth_rate_breast.parquet", "depmap_breast_growth_rate", "ModelID"),
-        ("CRISPRScreenMap.csv", "screen_map_breast.parquet", "depmap_breast_screen_map", "ModelID"),
-    ]:
-        src = raw_dir / src_name
-        if src.exists():
-            df = pd.read_csv(src, low_memory=False)
-            sub = df[df[id_col].astype(str).isin(brca_ids)].copy()
-            save_parquet(sub, dst_name, rec_id)
-
-    # Row-by-row stream filter for the 2 large matrices (>400 MB each)
+    # Row-by-row stream filter for the 2 large matrices (>400 MB each) into unified canonical paths
     for src_name, dst_name, rec_id in [
-        ("CRISPRGeneEffect.csv", "crispr_gene_effect_breast.parquet", "depmap_breast_crispr_gene_effect"),
+        ("CRISPRGeneEffect.csv", "depmap24q4_breast_chronos.parquet", "depmap_breast_crispr_gene_effect"),
         (
             "OmicsExpressionProteinCodingGenesTPMLogp1.csv",
-            "omics_expression_breast.parquet",
+            "depmap24q4_breast_expression_tpm_logp1.parquet",
             "depmap_breast_omics_expression",
         ),
     ]:
@@ -557,7 +547,7 @@ def stream_depmap_breast_subset() -> list[dict[str, Any]]:
         df = pd.DataFrame(matched_rows, columns=header)
         for col in header[1:]:
             df[col] = pd.to_numeric(df[col], errors="coerce").astype("float32")
-        save_parquet(df, dst_name, rec_id)
+        save_parquet(df, PROCESSED_DIR / dst_name, rec_id)
 
     return records
 
@@ -569,7 +559,7 @@ def verify_manifest() -> int:
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     failures = 0
     for rec in manifest.get("artifacts", []):
-        if rec.get("status") != "verified":
+        if rec.get("status") not in ("verified", "verified_local"):
             print(f"[SKIP:{rec.get('status')}] {rec['id']}")
             continue
         p = REPO_ROOT / rec["local_path"]
@@ -684,17 +674,27 @@ def main() -> int:
         print("Stream-filtering DepMap 24Q4 breast subset into compact Parquet ...", flush=True)
         artifacts.extend(stream_depmap_breast_subset())
 
-    # Write manifest
+    # Merge into existing manifest by `id` (Gate V2 HB-6: never clobber DepMap entries on `--profile qualia --full-afk`!)
+    merged_by_id: dict[str, dict[str, Any]] = {}
+    if MANIFEST_PATH.exists():
+        old_m = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        for old_rec in old_m.get("artifacts", []):
+            if old_rec.get("id"):
+                merged_by_id[old_rec["id"]] = old_rec
+    for new_rec in artifacts:
+        merged_by_id[new_rec["id"]] = new_rec
+    merged_artifacts = list(merged_by_id.values())
+
     manifest = {
         "project": "alphafold-kinome-brca",
         "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "profile": args.profile,
         "global_seed": 20261213,
-        "artifacts": artifacts,
+        "artifacts": merged_artifacts,
     }
     MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST_PATH.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {MANIFEST_PATH} with {len(artifacts)} entries.")
+    print(f"Wrote {MANIFEST_PATH} with {len(merged_artifacts)} entries.")
 
     if blocked_depmap:
         print("\n=== MANUAL BROWSER DOWNLOAD REQUIRED (WAF/Challenge — Not Bypassed) ===")

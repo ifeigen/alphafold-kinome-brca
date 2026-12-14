@@ -40,6 +40,19 @@ from src import SEED
 POSITIVE_CONTROLS_Q3A: tuple[str, ...] = ("ERBB2", "PIK3CA", "CDK4", "ESR1")
 PROLIF_MARKER_GENES: tuple[str, ...] = ("MKI67", "CCNB1", "TOP2A", "PCNA")
 
+# Gate V2 HB-5 #6: Harmonize all 9 AFK kinase names that use updated HGNC symbols in DepMap 24Q4 Chronos
+AFK_TO_DEPMAP_ALIASES: dict[str, str] = {
+    "ADRBK1": "GRK2",
+    "ADRBK2": "GRK3",
+    "ADCK3": "COQ8A",
+    "ADCK4": "COQ8B",
+    "GSG2": "HASPIN",
+    "PAK7": "PAK5",
+    "ICK": "CILK1",
+    "PRPF4B": "PRP4K",
+    "RSKR": "RPS6KL1",
+}
+
 # Explicit deterministic lookup of observed DepMap 24Q4 Breast ModelSubtypeFeatures
 _HR_HER2_DOUBLE_POS: frozenset[str] = frozenset(
     {
@@ -470,7 +483,10 @@ def fit_hc3_ols_with_freedman_lane_perm(
     Z = X_mat[:, z_cols]
     xt = X_mat[:, target_col_idx]
 
-    Qz, _ = np.linalg.qr(Z, mode="reduced")
+    # Gate V2 HB-8: Rank-revealing SVD basis (never QR on potentially rank-deficient Z!)
+    U_z, s_z, _ = np.linalg.svd(Z, full_matrices=False)
+    rank_tol = 1e-10 * float(s_z[0]) if len(s_z) > 0 and s_z[0] > 0.0 else 0.0
+    Qz = U_z[:, s_z > rank_tol]
     y_perp = y_vec - Qz @ (Qz.T @ y_vec)
     x_perp = xt - Qz @ (Qz.T @ xt)
     xx = float(np.dot(x_perp, x_perp))
@@ -612,8 +628,15 @@ def run_q3a_hlth20177_ladder(
     pool_mids = pool["ModelID"].tolist()
 
     ctrl_set = set(positive_controls)
-    disc_genes = [g for g in dict.fromkeys(candidate_genes) if g in chronos_norm.columns and g not in ctrl_set]
-    ctrl_genes = [g for g in positive_controls if g in chronos_norm.columns]
+    avail_cols = set(chronos_norm.columns)
+    resolved_disc: list[str] = []
+    for raw_g in candidate_genes:
+        g_up = str(raw_g).strip()
+        sym = g_up if g_up in avail_cols else AFK_TO_DEPMAP_ALIASES.get(g_up, g_up)
+        if sym in avail_cols and sym not in ctrl_set and sym not in resolved_disc:
+            resolved_disc.append(sym)
+    disc_genes = resolved_disc
+    ctrl_genes = [g for g in positive_controls if g in avail_cols]
 
     arms = (
         "Model0_unadjusted",
@@ -692,17 +715,37 @@ def run_q3a_hlth20177_ladder(
             }
         )
 
-        X_arr = X_df.to_numpy(dtype=np.float64)
+        X_arr_full = X_df.to_numpy(dtype=np.float64)
+
+        def _prepare_gene_design(fin_mask: np.ndarray) -> tuple[np.ndarray | None, int, int]:
+            """Gate V2 HB-8: re-prune constant dummies & re-verify n_tgt>=15/df/VIF on per-gene finite subset."""
+            if np.all(fin_mask):
+                return X_arr_full, n_tgt, n_ref
+            Xg = X_df.loc[fin_mask].reset_index(drop=True)
+            n_t_g = int(Xg["target_subtype"].sum())
+            n_r_g = int(len(Xg) - n_t_g)
+            if n_t_g < 3 or n_r_g < 3:
+                return None, n_t_g, n_r_g
+            # Drop any constant/zero-variance nuisance column caused by missingness
+            keep_cols = ["const", "target_subtype"] + [
+                c for c in Xg.columns if c not in ("const", "target_subtype") and float(Xg[c].std(ddof=0)) > 1e-12
+            ]
+            Xg = Xg[keep_cols]
+            ok_g, _, _, _ = check_df_and_vif_guardrails(Xg)
+            if (is_multicov and n_t_g < 15) or (not ok_g):
+                return None, n_t_g, n_r_g
+            return Xg.to_numpy(dtype=np.float64), n_t_g, n_r_g
 
         # Fit discovery genes + BH-FDR strictly within discovery genes
         arm_disc_tmp: list[dict[str, Any]] = []
         for g_idx, gene in enumerate(disc_genes):
             y_all = pd.to_numeric(chronos_norm.loc[mids_arm, gene], errors="coerce").to_numpy(dtype=np.float64)
             fin = np.isfinite(y_all)
-            if int(np.sum(fin & (X_arr[:, 1] > 0.5))) < 3 or int(np.sum(fin & (X_arr[:, 1] < 0.5))) < 3:
+            Xg_arr, n_t_g, n_r_g = _prepare_gene_design(fin)
+            if Xg_arr is None:
                 continue
             stats_g = fit_hc3_ols_with_freedman_lane_perm(
-                y_all[fin], X_arr[fin], target_col_idx=1, n_perm=n_perm, seed=seed + arm_idx * 10_000 + g_idx
+                y_all[fin], Xg_arr, target_col_idx=1, n_perm=n_perm, seed=seed + arm_idx * 10_000 + g_idx
             )
             arm_disc_tmp.append(
                 {
@@ -712,8 +755,8 @@ def run_q3a_hlth20177_ladder(
                     "gene_symbol": gene,
                     "is_positive_control": False,
                     "n_eval": int(np.sum(fin)),
-                    "mean_chronos_target": float(np.mean(y_all[fin & (X_arr[:, 1] > 0.5)])),
-                    "mean_chronos_rest": float(np.mean(y_all[fin & (X_arr[:, 1] < 0.5)])),
+                    "mean_chronos_target": float(np.mean(y_all[fin & (X_arr_full[:, 1] > 0.5)])),
+                    "mean_chronos_rest": float(np.mean(y_all[fin & (X_arr_full[:, 1] < 0.5)])),
                     **stats_g,
                 }
             )
@@ -731,10 +774,11 @@ def run_q3a_hlth20177_ladder(
         for g_idx, gene in enumerate(ctrl_genes):
             y_all = pd.to_numeric(chronos_norm.loc[mids_arm, gene], errors="coerce").to_numpy(dtype=np.float64)
             fin = np.isfinite(y_all)
-            if int(np.sum(fin & (X_arr[:, 1] > 0.5))) < 3 or int(np.sum(fin & (X_arr[:, 1] < 0.5))) < 3:
+            Xg_arr, _, _ = _prepare_gene_design(fin)
+            if Xg_arr is None:
                 continue
             stats_g = fit_hc3_ols_with_freedman_lane_perm(
-                y_all[fin], X_arr[fin], target_col_idx=1, n_perm=n_perm, seed=seed + 500_000 + arm_idx * 10_000 + g_idx
+                y_all[fin], Xg_arr, target_col_idx=1, n_perm=n_perm, seed=seed + 500_000 + arm_idx * 10_000 + g_idx
             )
             ctrl_rows.append(
                 {
@@ -744,8 +788,8 @@ def run_q3a_hlth20177_ladder(
                     "gene_symbol": gene,
                     "is_positive_control": True,
                     "n_eval": int(np.sum(fin)),
-                    "mean_chronos_target": float(np.mean(y_all[fin & (X_arr[:, 1] > 0.5)])),
-                    "mean_chronos_rest": float(np.mean(y_all[fin & (X_arr[:, 1] < 0.5)])),
+                    "mean_chronos_target": float(np.mean(y_all[fin & (X_arr_full[:, 1] > 0.5)])),
+                    "mean_chronos_rest": float(np.mean(y_all[fin & (X_arr_full[:, 1] < 0.5)])),
                     **stats_g,
                     "fdr_hc3": np.nan,
                     "fdr_perm_fl": np.nan,

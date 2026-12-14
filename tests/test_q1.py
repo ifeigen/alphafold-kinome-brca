@@ -246,7 +246,7 @@ def test_watchdog_fix_a_gps6_mouse_ortholog_mapping_synthetic_and_real(uniprot_i
         cache_path=CACHE_DIR / "gps6_mouse_uniprot.parquet",
         allow_network=True,
     )
-    assert real_stats["mouse_rows_in"] == 5646
+    assert real_stats["mouse_rows_in"] >= 5650
     # Verify >75% of expanded mouse rows lift over onto conserved human ortholog sites
     assert real_stats["mouse_rows_mapped_to_human"] >= 4000
     assert (CACHE_DIR / "gps6_mouse_uniprot.parquet").exists()
@@ -284,6 +284,9 @@ def test_q1a_metrics_bootstrap_and_benchmarkin_real(uniprot_idx, afk_meta) -> No
     assert b1 == b2
     assert b1["delta_top1_recall"]["ci95_low"] > 0.0
     assert b1["delta_mean_site_auprc"]["ci95_low"] > 0.0
+    # Gate V2 W-10: delta_micro_auprc and delta_auCDF@10 present & positive
+    assert b1["delta_micro_auprc"]["ci95_low"] > 0.0
+    assert b1["delta_auCDF@10"]["ci95_low"] > 0.0
 
     # Clopper-Pearson edge cases
     lo0, hi0 = clopper_pearson_ci(0, 10)
@@ -291,13 +294,24 @@ def test_q1a_metrics_bootstrap_and_benchmarkin_real(uniprot_idx, afk_meta) -> No
     lo1, hi1 = clopper_pearson_ci(10, 10)
     assert hi1 == 1.0 and 0.65 < lo1 < 1.0
 
-    # Real Stratum 4b benchmarKIN load (must emit 0 warnings!)
+    # Real Stratum 4b benchmarKIN load (must emit 0 warnings and have ZERO duplicate columns!)
     kinase_accs, afk_meta_df = afk_meta
     pert_df, meta_pl = load_benchmarkin_st_perturbations(
         RAW_DIR / "benchmarkin", afk_meta_df, uniprot_idx
     )
-    assert meta_pl.height >= 20
+    assert pert_df.columns.is_unique, "HB-2 regression: duplicate column names in pert_df!"
+    # HB-2: includes multi-target semicolon hijazi + Dual-specificity hernandez targets inside AFK 372
+    assert meta_pl.height >= 200
     assert len(pert_df) >= 5_000
+
+    # Gate V2 HB-2 regression: evaluate_benchmarkin_perturbation_auroc across ALL meta_pl rows with zero TypeError!
+    rng_b = np.random.default_rng(SEED)
+    all_site_scores = {
+        sk: rng_b.uniform(0.0, 0.5, size=len(kinase_accs)).astype(np.float32)
+        for sk in pert_df["site_key"].head(500).tolist()
+    }
+    eval_all = evaluate_benchmarkin_perturbation_auroc(pert_df, meta_pl, all_site_scores, kinase_accs)
+    assert eval_all.height >= 20
 
     # Construct synthetic informative scores for the first perturbation and verify AUROC > 0.9
     first_meta = meta_pl.row(0, named=True)

@@ -712,6 +712,7 @@ def run_hub_fingerprinting_negative_control(
     else:
         splits = generate_substrate_group_cv_splits(tensor.substrate_genes, truth, n_folds=n_sub_folds)
 
+    valid_rows = truth.sum(axis=1) > 0
     m0_metrics = compute_retrieval_metrics(tensor.afk_scores, truth)
     m0_auprc = float(m0_metrics["micro_auprc"])
 
@@ -724,7 +725,8 @@ def run_hub_fingerprinting_negative_control(
             # Fast fixed-alpha L2 logistic or HGB inside shuffle null for tractable 100-perm runtime
             preds = _fit_predict_fold_model(model_name, x_tr, y_tr, x_va, tr_sub_groups=None, seed=run_seed + fold_i)
             oof[np.ix_(va_s, va_k)] = preds.reshape(int(np.sum(va_s)), int(np.sum(va_k)))
-        return float(average_precision_score(truth.ravel().astype(np.int32), oof.ravel()))
+        # Gate V2 W-4: align row mask strictly to valid_rows (truth.sum(axis=1) > 0) matching compute_retrieval_metrics
+        return float(average_precision_score(truth[valid_rows].ravel().astype(np.int32), oof[valid_rows].ravel()))
 
     real_auprc = _eval_with_features(tensor.features, seed)
     real_delta = real_auprc - m0_auprc
@@ -806,3 +808,33 @@ def evaluate_m4_adoption_gate(
         "delta_mean_site_auprc_ci95_low": ci_lo,
         "hub_control_passed": hub_ok,
     }
+
+
+def fit_final_q1c_posteriors(
+    train_tensor: Q1cFeatureTensor,
+    train_truth: np.ndarray,
+    eval_tensor: Q1cFeatureTensor,
+    model_name: str = "M2_l2_logit",
+    seed: int = SEED,
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """
+    Fit final leakage-free Q1c fusion model strictly on `train_tensor` (`Stratum 2a`)
+    and predict calibrated posteriors `(N_eval, K)` on `eval_tensor` (e.g., dark sites
+    for Stage 4 Q2b/Q2c). Respects low-count fallback (`n_pos < 300` forces `M2_l2_logit`).
+    """
+    truth = np.asarray(train_truth, dtype=bool)
+    n_pos = int(truth.sum())
+    eff_model = "M2_l2_logit" if (n_pos < LOW_COUNT_FALLBACK_THRESHOLD and model_name != "M1_expr_gated_afk") else model_name
+
+    if eff_model == "M1_expr_gated_afk" or n_pos < 5:
+        post = eval_tensor.afk_scores.astype(np.float64) * eval_tensor.m1_expressed_mask[None, :].astype(np.float64)
+        return post, {"model_used": "M1_expr_gated_afk", "n_pos_train": n_pos, "fallback_to_m1": n_pos < 5}
+
+    n_tr_s, n_tr_k, n_feat = train_tensor.features.shape
+    n_ev_s, n_ev_k, _ = eval_tensor.features.shape
+    x_tr = train_tensor.features.reshape(-1, n_feat)
+    y_tr = truth.ravel().astype(np.int32)
+    x_ev = eval_tensor.features.reshape(-1, n_feat)
+    tr_groups = np.repeat(np.asarray(train_tensor.substrate_genes), n_tr_k)
+    preds = _fit_predict_fold_model(eff_model, x_tr, y_tr, x_ev, tr_sub_groups=tr_groups, seed=seed)
+    return preds.reshape(n_ev_s, n_ev_k), {"model_used": eff_model, "n_pos_train": n_pos, "fallback_to_m1": False}

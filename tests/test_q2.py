@@ -181,8 +181,33 @@ def test_q2b_weighted_ksea_and_substrate_block_permutation_guard() -> None:
     assert row_k0["fdr_perm_site"] < 0.01
     assert row_k0["fdr_perm_block"] < 0.01
     assert row_k0["sig_both_fdr_005"] is True
-    # Single-protein multi-site artifact Kinase 1: block permutation MUST be more conservative than site permutation!
+    # Single-protein multi-site artifact Kinase 1: gene-cluster Rademacher null MUST reject it as non-significant!
+    assert row_k1["p_perm_block"] > 0.50
     assert row_k1["p_perm_block"] > row_k1["p_perm_site"]
+
+    # Gate V2 HB-4 regression: (a) exact row-order invariance AND (b) unequal-block calibration
+    # G0_BIG = 50 correlated sites t ~ +2.5 + 300 1-site genes; K_BIG hits 20 sites on G0_BIG; K_20 hits 20 distinct genes
+    rng_hb4 = np.random.default_rng(SEED + 7)
+    genes_sorted = ["G0_BIG"] * 50 + [f"G1_{i}" for i in range(300)]
+    t_hb4 = np.concatenate([rng_hb4.normal(2.5, 0.2, size=50), rng_hb4.normal(0.0, 1.0, size=300)])
+    t_hb4[50:70] = -1.8  # K_20 genuine multi-gene signal across 20 independent 1-site genes
+    P_hb4 = np.zeros((350, 2), dtype=np.float64)
+    P_hb4[:20, 0] = 0.70   # K_HITS_BIG_GENE (all 20 sites on G0_BIG!)
+    P_hb4[50:70, 1] = 0.70 # K_HITS_20_GENES (20 distinct 1-site genes!)
+    res_sorted = run_ksea_permutations(t_hb4, P_hb4, genes_sorted, ["K_BIG", "K_20"], tau=0.25, n_perm=2_000, seed=SEED)
+    # Shuffle row order randomly -> gene-cluster Rademacher p_perm_block MUST be bit-for-bit identical!
+    perm_ord = rng_hb4.permutation(350)
+    res_shuf = run_ksea_permutations(
+        t_hb4[perm_ord], P_hb4[perm_ord], [genes_sorted[i] for i in perm_ord], ["K_BIG", "K_20"], tau=0.25, n_perm=2_000, seed=SEED
+    )
+    r_big_s = res_sorted.filter(pl.col("kinase_accession") == "K_BIG").row(0, named=True)
+    r_big_r = res_shuf.filter(pl.col("kinase_accession") == "K_BIG").row(0, named=True)
+    r_20_s = res_sorted.filter(pl.col("kinase_accession") == "K_20").row(0, named=True)
+    r_20_r = res_shuf.filter(pl.col("kinase_accession") == "K_20").row(0, named=True)
+    assert abs(r_big_s["p_perm_block"] - r_big_r["p_perm_block"]) < 1e-12
+    assert abs(r_20_s["p_perm_block"] - r_20_r["p_perm_block"]) < 1e-12
+    assert r_big_s["p_perm_block"] > 0.50  # Single-protein artifact strictly non-significant!
+    assert r_20_s["p_perm_block"] < 0.01   # Multi-gene kinase retains full power!
 
     # 3. Co-primary M1 + Q1c across tau grid {0.10, 0.25, 0.40}
     P_q1c = P_m1.copy()

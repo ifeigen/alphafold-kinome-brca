@@ -50,6 +50,13 @@ def test_blocker9_left_censored_bioactivity_filter() -> None:
     assert by_id["CHEMBL3"]["is_left_censored"] is True
     assert abs(by_id["CHEMBL3"]["effective_pchembl"] - 6.0) < 1e-6
 
+    # Gate V2 HB-5 #7: max_nm=10000 MUST retain exact '=' 2500 nM (pChEMBL=5.60) off-target records!
+    off_raw = [
+        {"molecule_chembl_id": "CHEMBL_OFF", "target_chembl_id": "CHEMBL999", "standard_type": "IC50", "standard_units": "nM", "standard_value": "2500", "standard_relation": "=", "pchembl_value": "5.60"},
+    ]
+    kept_10k = filter_potent_chembl_activities(off_raw, max_nm=10000.0)
+    assert len(kept_10k) == 1 and kept_10k[0]["standard_value_nm"] == 2500.0
+
 
 def test_rdkit_pains_nonorganic_topical_vet_exclusion_logging() -> None:
     """Blocker 9 deterministic pre-cleaning: PAINS, non-organic elements, topical-only, vet, invalid SMILES."""
@@ -174,6 +181,9 @@ def test_live_reference_controls_csv_and_atomic_writers(tmp_path: Path) -> None:
     for approved_drug in ("lapatinib", "tucatinib", "capivasertib", "palbociclib", "alpelisib", "inavolisib"):
         assert by_ctrl[approved_drug]["molecule_chembl_id"] is not None
         assert float(by_ctrl[approved_drug]["chembl_max_phase"]) == 4.0
+        # Gate V2 W-9: NO literal "NaN" strings in Broad Hub metadata columns!
+        assert by_ctrl[approved_drug]["broad_indication"] != "NaN"
+        assert "withdrawn_flag" in by_ctrl[approved_drug]
 
     # Atomic fsync writers leave zero .tmp files
     jpath = tmp_path / "test_repro.json"

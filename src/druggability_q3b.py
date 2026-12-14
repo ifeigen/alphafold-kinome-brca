@@ -132,10 +132,18 @@ def fetch_chembl_target_for_uniprot(
     return ids[0] if ids else None
 
 
+def _clean_opt_str(val: Any) -> str | None:
+    """Gate V2 W-9: convert pandas NaN / empty strings cleanly to None (never literal 'NaN'!)."""
+    if val is None or pd.isna(val):
+        return None
+    s = str(val).strip()
+    return s if s and s.lower() != "nan" else None
+
+
 def fetch_chembl_activities_for_target(
     target_chembl_id: str,
     max_nm: float = 1000.0,
-    max_pages: int = 5,
+    max_pages: int | None = None,
     cache_dir: Path = CACHE_DIR / "chembl",
     allow_network: bool = True,
 ) -> list[dict[str, Any]]:
@@ -144,8 +152,10 @@ def fetch_chembl_activities_for_target(
     Retrieves human single-protein `Ki`/`IC50`/`Kd` records with `standard_units == 'nM'`,
     `standard_value <= max_nm`, and `standard_relation in {'=', '<', '<='}`, preserving
     left-censored potent hits (`pchembl_value is None`) explicitly tagged `is_left_censored=True`.
+    Paginates to completion when `max_pages is None` (zero silent pagination truncation!).
     """
-    cache_file = cache_dir / f"activities_{target_chembl_id}_lte{int(max_nm)}.json"
+    page_tag = "all" if max_pages is None else f"p{int(max_pages)}"
+    cache_file = cache_dir / f"activities_{target_chembl_id}_lte{int(max_nm)}_{page_tag}.json"
     if cache_file.exists():
         raw_acts = json.loads(cache_file.read_text(encoding="utf-8"))
     elif not allow_network:
@@ -154,7 +164,8 @@ def fetch_chembl_activities_for_target(
         raw_acts = []
         offset = 0
         limit = 1000
-        for _ in range(max_pages):
+        page_i = 0
+        while max_pages is None or page_i < max_pages:
             resp = requests.get(
                 f"{CHEMBL_API_BASE}/activity.json",
                 params={
@@ -171,6 +182,7 @@ def fetch_chembl_activities_for_target(
             payload = resp.json()
             batch = payload.get("activities", [])
             raw_acts.extend(batch)
+            page_i += 1
             if not payload.get("page_meta", {}).get("next") or len(batch) < limit:
                 break
             offset += limit
@@ -178,6 +190,70 @@ def fetch_chembl_activities_for_target(
         cache_file.write_text(json.dumps(raw_acts), encoding="utf-8")
 
     return filter_potent_chembl_activities(raw_acts, max_nm=max_nm)
+
+
+def fetch_chembl_molecule_kinome_offtargets(
+    molecule_chembl_ids: Sequence[str],
+    max_nm: float = 10000.0,
+    kinome_target_ids: set[str] | None = None,
+    cache_dir: Path = CACHE_DIR / "chembl",
+    allow_network: bool = True,
+) -> list[dict[str, Any]]:
+    """
+    Gate V2 HB-5 #7: Query real ChEMBL human off-target kinase bioactivities (`<= max_nm` nM)
+    per candidate `molecule_chembl_id` (disk-cached per molecule) so `10x` kinome selectivity
+    is genuinely computed against the human kinome rather than vacuous `0` off-targets!
+    """
+    uniq = sorted({str(m).strip() for m in molecule_chembl_ids if m and str(m).strip()})
+    out_dir = cache_dir / "mol_offtargets"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    all_cleaned: list[dict[str, Any]] = []
+
+    for mid in uniq:
+        cf = out_dir / f"{mid}_lte{int(max_nm)}.json"
+        if cf.exists():
+            raw_acts = json.loads(cf.read_text(encoding="utf-8"))
+        elif not allow_network:
+            raw_acts = []
+        else:
+            raw_acts = []
+            offset = 0
+            limit = 1000
+            while True:
+                resp = requests.get(
+                    f"{CHEMBL_API_BASE}/activity.json",
+                    params={
+                        "molecule_chembl_id": mid,
+                        "target_organism": "Homo sapiens",
+                        "standard_type__in": "Ki,IC50,Kd",
+                        "standard_units": "nM",
+                        "standard_value__lte": max_nm,
+                        "limit": limit,
+                        "offset": offset,
+                    },
+                    timeout=30,
+                )
+                resp.raise_for_status()
+                payload = resp.json()
+                batch = payload.get("activities", [])
+                raw_acts.extend(batch)
+                if not payload.get("page_meta", {}).get("next") or len(batch) < limit:
+                    break
+                offset += limit
+            cf.write_text(json.dumps(raw_acts), encoding="utf-8")
+
+        # Keep human kinase targets (explicit kinome_target_ids if supplied, else pref_name contains 'kinase')
+        filtered_raw: list[dict[str, Any]] = []
+        for a in raw_acts:
+            tid = str(a.get("target_chembl_id") or "").strip()
+            tname = str(a.get("target_pref_name") or "").lower()
+            if kinome_target_ids is not None:
+                if tid in kinome_target_ids or "kinase" in tname:
+                    filtered_raw.append(a)
+            elif "kinase" in tname:
+                filtered_raw.append(a)
+        all_cleaned.extend(filter_potent_chembl_activities(filtered_raw, max_nm=max_nm))
+    return all_cleaned
 
 
 def filter_potent_chembl_activities(
@@ -213,9 +289,10 @@ def filter_potent_chembl_activities(
         except (TypeError, ValueError):
             pchembl_val = np.nan
 
-        # For exact '=' rows, enforce pchembl >= 6.0 (equivalent to <= 1000 nM)
+        # Gate V2 HB-5 #7: derive min pChEMBL dynamically from max_nm (e.g., 1000 nM -> 6.0; 10000 nM -> 5.0)
+        min_pchembl = 9.0 - math.log10(max(float(max_nm), 1e-6)) - 1e-6
         eff_pchembl = pchembl_val if np.isfinite(pchembl_val) else (9.0 - math.log10(sval))
-        if (not is_left) and eff_pchembl < 6.0 - 1e-6:
+        if (not is_left) and eff_pchembl < min_pchembl:
             continue
 
         mol_id = str(a.get("molecule_chembl_id") or "").strip()
@@ -316,26 +393,27 @@ def load_broad_hub_secondary_metadata(
     by_name: dict[str, dict[str, Any]] = {}
 
     for _, r in drugs.iterrows():
-        pname = str(r.get("pert_iname") or "").strip().lower()
-        if pname:
-            by_name[pname] = {
-                "broad_pert_iname": r.get("pert_iname"),
-                "broad_clinical_phase_2020": r.get("clinical_phase"),
-                "broad_moa": r.get("moa"),
-                "broad_target": r.get("target"),
-                "broad_disease_area": r.get("disease_area"),
-                "broad_indication": r.get("indication"),
+        pname_clean = _clean_opt_str(r.get("pert_iname"))
+        if pname_clean:
+            by_name[pname_clean.lower()] = {
+                "broad_pert_iname": pname_clean,
+                "broad_clinical_phase_2020": _clean_opt_str(r.get("clinical_phase")),
+                "broad_moa": _clean_opt_str(r.get("moa")),
+                "broad_target": _clean_opt_str(r.get("target")),
+                "broad_disease_area": _clean_opt_str(r.get("disease_area")),
+                "broad_indication": _clean_opt_str(r.get("indication")),
             }
 
     for _, r in merged.iterrows():
-        ik = str(r.get("InChIKey") or "").strip().upper()
+        ik_raw = _clean_opt_str(r.get("InChIKey"))
+        ik = ik_raw.upper() if ik_raw else ""
         info = {
-            "broad_pert_iname": r.get("pert_iname"),
-            "broad_clinical_phase_2020": r.get("clinical_phase"),
-            "broad_moa": r.get("moa"),
-            "broad_target": r.get("target"),
-            "broad_disease_area": r.get("disease_area"),
-            "broad_indication": r.get("indication"),
+            "broad_pert_iname": _clean_opt_str(r.get("pert_iname")),
+            "broad_clinical_phase_2020": _clean_opt_str(r.get("clinical_phase")),
+            "broad_moa": _clean_opt_str(r.get("moa")),
+            "broad_target": _clean_opt_str(r.get("target")),
+            "broad_disease_area": _clean_opt_str(r.get("disease_area")),
+            "broad_indication": _clean_opt_str(r.get("indication")),
         }
         if len(ik) >= 14:
             by_ik.setdefault(ik, info)
@@ -564,6 +642,7 @@ def assemble_q3b_druggability_tables(
             "standard_inchi_key": ik or None,
             "chembl_max_phase": float(mol.get("max_phase") or 0.0),
             "chembl_first_approval": mol.get("first_approval"),
+            "withdrawn_flag": bool(mol.get("withdrawn_flag", False)),
             "standard_type": act["standard_type"],
             "standard_relation": act["standard_relation"],
             "best_potency_nm": float(act["standard_value_nm"]),
@@ -594,6 +673,7 @@ def assemble_q3b_druggability_tables(
         "standard_inchi_key": pl.Utf8,
         "chembl_max_phase": pl.Float64,
         "chembl_first_approval": pl.Int32,
+        "withdrawn_flag": pl.Boolean,
         "standard_type": pl.Utf8,
         "standard_relation": pl.Utf8,
         "best_potency_nm": pl.Float64,
@@ -672,10 +752,11 @@ def build_reference_controls_csv(
                 "canonical_smiles": structs.get("canonical_smiles"),
                 "chembl_max_phase": float(m0["max_phase"]) if m0.get("max_phase") is not None else np.nan,
                 "chembl_first_approval": int(m0["first_approval"]) if m0.get("first_approval") is not None else None,
+                "withdrawn_flag": bool(m0.get("withdrawn_flag", False)),
                 "oral": bool(m0.get("oral", False)),
-                "broad_clinical_phase_2020": broad.get("broad_clinical_phase_2020"),
-                "broad_moa": broad.get("broad_moa"),
-                "broad_indication": broad.get("broad_indication"),
+                "broad_clinical_phase_2020": _clean_opt_str(broad.get("broad_clinical_phase_2020")),
+                "broad_moa": _clean_opt_str(broad.get("broad_moa")),
+                "broad_indication": _clean_opt_str(broad.get("broad_indication")),
             }
         )
     df = pl.DataFrame(
@@ -688,6 +769,7 @@ def build_reference_controls_csv(
             "canonical_smiles": pl.Utf8,
             "chembl_max_phase": pl.Float64,
             "chembl_first_approval": pl.Int32,
+            "withdrawn_flag": pl.Boolean,
             "oral": pl.Boolean,
             "broad_clinical_phase_2020": pl.Utf8,
             "broad_moa": pl.Utf8,

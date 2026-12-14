@@ -162,3 +162,36 @@ def test_real_depmap_hlth20177_ladder_her2_positive_control_and_n15_gate(depmap_
     assert diag_pure["Model4_combined_growth_media"]["guardrail_status"] == "prohibited_small_n_or_vif"
     assert diag_pure["Model1a_growth_avana"]["guardrail_status"] == "passed"
     assert diag_pure["Model4b_orthogonal_full_chronos_prolif"]["guardrail_status"] == "passed"
+
+
+def test_hb8_nan_bearing_kinases_zero_singular_warnings_and_9_depmap_aliases(depmap_breast_bundle) -> None:
+    """Gate V2 HB-8 + HB-5 #6: NaN-bearing kinases emit 0 SingularMatrixWarnings & obey n_tgt>=15; 9 aliases map."""
+    import warnings
+    from src.depmap_q3a import AFK_TO_DEPMAP_ALIASES
+
+    c_df, _, meta = depmap_breast_bundle
+    nan_genes = ["CSNK2A3", "ALPK3", "SMG1", "ULK3"]
+    aliased_afk_names = list(AFK_TO_DEPMAP_ALIASES.keys())  # 9 AFK names mapped to updated DepMap HGNC symbols
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        res = run_q3a_hlth20177_ladder(
+            chronos_df=c_df,
+            meta_df=meta,
+            candidate_genes=nan_genes + aliased_afk_names,
+            target_subtype="HER2+",
+            sensitivity_mode="primary_inclusive",
+            n_perm=200,
+            seed=SEED,
+        )
+    # Zero SingularMatrixWarning or any other warnings!
+    assert len(caught) == 0, f"Unexpected warnings on NaN-bearing genes: {[str(w.message) for w in caught]}"
+
+    disc = res["discovery_results"]
+    # All 9 aliased AFK kinases MUST appear in Model0 discovery_results under their resolved DepMap symbols
+    m0_genes = set(disc.filter(pl.col("model_arm") == "Model0_unadjusted")["gene_symbol"].to_list())
+    assert set(AFK_TO_DEPMAP_ALIASES.values()).issubset(m0_genes)
+
+    # CSNK2A3 / ALPK3 / SMG1 (27/53 NAs -> n_tgt < 15!) MUST NOT fit Model4_combined_growth_media!
+    m4_genes = set(disc.filter(pl.col("model_arm") == "Model4_combined_growth_media")["gene_symbol"].to_list())
+    assert {"CSNK2A3", "ALPK3", "SMG1"}.isdisjoint(m4_genes)
