@@ -2,42 +2,39 @@
   "stage": "stage2_q1a_q1b",
   "mode": "smoke",
   "seed": 20261213,
-  "elapsed_sec": 8.493,
-  "peak_rss_mb": 881.85,
-  "timestamp_utc": "2026-12-13T23:18:08.831565+00:00",
+  "elapsed_sec": 26.972,
+  "peak_rss_mb": 839.75,
+  "timestamp_utc": "2026-12-14T18:43:11.048081+00:00",
   "summary": {
     "mouse_ortholog_stats": {
-      "mouse_rows_in": 5646,
-      "mouse_rows_mapped_to_human": 4372,
-      "exact_10mer": 3172,
+      "mouse_rows_in": 5654,
+      "mouse_rows_mapped_to_human": 4374,
+      "exact_10mer": 3174,
       "conserved_7mer": 498,
       "exact_pos_aa": 702,
-      "unmapped": 1274
+      "unmapped": 1280
     },
     "strata_counts": {
       "stratum1_manual_curated": 5525,
-      "stratum2a_non_training_pairs": 2655,
+      "stratum2a_non_training_pairs": 2616,
       "stratum2b_non_training_sites": 1420,
       "stratum3a_open_license": 2824,
       "stratum3a_nlp_only": 593
     },
+    "n_bench_sites_evaluated": 60,
+    "stratum4a_pairs": 0,
+    "benchmarkin_eval_rows": 213,
     "py_coverage_gap": {
-      "cptac_localized_1_1_total": 25914,
-      "cptac_localized_1_1_st": 25698,
+      "cptac_localized_1_1_total": 25859,
+      "cptac_localized_1_1_st": 25643,
       "cptac_localized_1_1_py_excluded_by_afk": 216,
-      "py_fraction_of_localized_1_1": 0.008335262792313036,
-      "cptac_st_uniprot_mapped": 24498,
+      "py_fraction_of_localized_1_1": 0.008352991221624965,
+      "cptac_st_uniprot_mapped": 24443,
       "cptac_st_unmapped_dropped": 1200,
       "cptac_st_present_in_afk_catalog": 1,
-      "cptac_st_absent_from_afk_catalog": 24497,
-      "afk_catalog_coverage_of_mapped_st": 4.081965874765287e-05
+      "cptac_st_absent_from_afk_catalog": 24442,
+      "afk_catalog_coverage_of_mapped_st": 4.0911508407314974e-05
     },
-    "gsk3_plus4_primed_sites": 781,
-    "csnk1_minus3_primed_sites": 660,
-    "benchmarkin_perturbations": 165,
-    "johnson_sample_shape": [
-      3,
-      302
-    ]
+    "pu_tier_summary_rows": 5
   }
 }

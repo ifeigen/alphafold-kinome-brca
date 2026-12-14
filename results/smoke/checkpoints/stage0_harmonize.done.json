@@ -2,9 +2,9 @@
   "stage": "stage0_harmonize",
   "mode": "smoke",
   "seed": 20261213,
-  "elapsed_sec": 25.893,
-  "peak_rss_mb": 735.43,
-  "timestamp_utc": "2026-12-13T23:17:57.923209+00:00",
+  "elapsed_sec": 7.96,
+  "peak_rss_mb": 825.94,
+  "timestamp_utc": "2026-12-14T18:42:36.971639+00:00",
   "summary": {
     "n_cptac_tumors": 122,
     "site_attrition": {
@@ -16,20 +16,23 @@
       "unlocalized_1_0_total": 6926,
       "cis_double_2_2_total": 3150,
       "mapping_tier_counts": {
-        "canonical_gene_aa_verified": 14729,
+        "canonical_gene_aa_verified": 14696,
         "non_1_1_or_unlocalized": 9687,
         "cis_double_aa_verified": 2987,
-        "exact_pdc_refseq_aa_verified": 7221,
+        "exact_pdc_refseq_aa_verified": 7254,
         "unmapped_dropped": 1372,
         "isoform_rescued": 2755
       },
       "md5_verification": {
-        "checked": 0,
-        "matched": 0,
+        "checked": 1,
+        "matched": 1,
         "drifted": 0,
-        "unisave_rescued": 0
+        "unisave_rescued": 0,
+        "afk_checksums_unreviewed_absent_from_swissprot": 7
       }
     },
+    "duplicate_uniprot_sites_collapsed": 55,
+    "afk_checksums_loaded": 36,
     "afk_rows_streamed": 100,
     "afk_matrix_shape": [
       100,
@@ -39,13 +42,13 @@
       "raw_hm_st_rows": 22223,
       "mouse_st_rows": 3846,
       "family_rows_expanded": 2158,
-      "unmapped_kinase_rows": 415,
-      "expanded_exclusion_rows": 31605
+      "unmapped_kinase_rows": 16,
+      "expanded_exclusion_rows": 31643
     },
     "sugi_stats": {
       "raw_st_rows": 91925,
-      "substrate_mapped_rows": 85714,
-      "kinase_mapped_rows": 80171
+      "substrate_mapped_rows": 86878,
+      "kinase_mapped_rows": 89647
     },
     "signor_delta": {
       "signor4_unique_st_tuples": 9407,

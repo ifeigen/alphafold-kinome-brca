@@ -1,0 +1,352 @@
+{
+  "HER2+__primary_inclusive": {
+    "n_model0_raw_hits_p005": 0,
+    "n_surviving_growth_avana_p005": 0,
+    "n_surviving_orthogonal_prolif_p005": 0,
+    "arm_diagnostics": [
+      {
+        "model_arm": "Model0_unadjusted",
+        "n_total": 51,
+        "n_target_subtype": 19,
+        "n_reference": 32,
+        "res_df": 49,
+        "max_vif": 1.0,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model1a_growth_avana",
+        "n_total": 47,
+        "n_target_subtype": 17,
+        "n_reference": 30,
+        "res_df": 44,
+        "max_vif": 1.0657606424204593,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model1b_growth_multilib_z",
+        "n_total": 51,
+        "n_target_subtype": 19,
+        "n_reference": 32,
+        "res_df": 48,
+        "max_vif": 1.1514971624970667,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model2_basal_media",
+        "n_total": 49,
+        "n_target_subtype": 19,
+        "n_reference": 30,
+        "res_df": 44,
+        "max_vif": 2.284489795918367,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model3_screen_library",
+        "n_total": 51,
+        "n_target_subtype": 19,
+        "n_reference": 32,
+        "res_df": 47,
+        "max_vif": 1.0833865903470505,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model4_combined_growth_media",
+        "n_total": 46,
+        "n_target_subtype": 17,
+        "n_reference": 29,
+        "res_df": 41,
+        "max_vif": 2.2805295017840437,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model4b_orthogonal_full_chronos_prolif",
+        "n_total": 49,
+        "n_target_subtype": 18,
+        "n_reference": 31,
+        "res_df": 46,
+        "max_vif": 1.000257649019338,
+        "guardrail_status": "passed"
+      }
+    ]
+  },
+  "HER2+__her2_pure": {
+    "n_model0_raw_hits_p005": 0,
+    "n_surviving_growth_avana_p005": 0,
+    "n_surviving_orthogonal_prolif_p005": 0,
+    "arm_diagnostics": [
+      {
+        "model_arm": "Model0_unadjusted",
+        "n_total": 46,
+        "n_target_subtype": 14,
+        "n_reference": 32,
+        "res_df": 44,
+        "max_vif": 1.0,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model1a_growth_avana",
+        "n_total": 43,
+        "n_target_subtype": 13,
+        "n_reference": 30,
+        "res_df": 40,
+        "max_vif": 1.0290017802151907,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model1b_growth_multilib_z",
+        "n_total": 46,
+        "n_target_subtype": 14,
+        "n_reference": 32,
+        "res_df": 43,
+        "max_vif": 1.0714111756470908,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model2_basal_media",
+        "n_total": 44,
+        "n_target_subtype": 14,
+        "n_reference": 30,
+        "res_df": 40,
+        "max_vif": 2.1400639138844513,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model3_screen_library",
+        "n_total": 46,
+        "n_target_subtype": 14,
+        "n_reference": 32,
+        "res_df": 42,
+        "max_vif": 1.0679398924080639,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model4_combined_growth_media",
+        "n_total": 42,
+        "n_target_subtype": 13,
+        "n_reference": 29,
+        "res_df": 37,
+        "max_vif": 2.1399927521773114,
+        "guardrail_status": "prohibited_small_n_or_vif"
+      },
+      {
+        "model_arm": "Model4b_orthogonal_full_chronos_prolif",
+        "n_total": 44,
+        "n_target_subtype": 13,
+        "n_reference": 31,
+        "res_df": 41,
+        "max_vif": 1.000061755698899,
+        "guardrail_status": "passed"
+      }
+    ]
+  },
+  "TNBC__primary_inclusive": {
+    "n_model0_raw_hits_p005": 0,
+    "n_surviving_growth_avana_p005": 0,
+    "n_surviving_orthogonal_prolif_p005": 0,
+    "arm_diagnostics": [
+      {
+        "model_arm": "Model0_unadjusted",
+        "n_total": 51,
+        "n_target_subtype": 25,
+        "n_reference": 26,
+        "res_df": 49,
+        "max_vif": 1.0,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model1a_growth_avana",
+        "n_total": 47,
+        "n_target_subtype": 24,
+        "n_reference": 23,
+        "res_df": 44,
+        "max_vif": 1.0473313819537182,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model1b_growth_multilib_z",
+        "n_total": 51,
+        "n_target_subtype": 25,
+        "n_reference": 26,
+        "res_df": 48,
+        "max_vif": 1.0831818725537548,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model2_basal_media",
+        "n_total": 49,
+        "n_target_subtype": 24,
+        "n_reference": 25,
+        "res_df": 44,
+        "max_vif": 2.2837178349600706,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model3_screen_library",
+        "n_total": 51,
+        "n_target_subtype": 25,
+        "n_reference": 26,
+        "res_df": 47,
+        "max_vif": 1.0817973592604888,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model4_combined_growth_media",
+        "n_total": 46,
+        "n_target_subtype": 23,
+        "n_reference": 23,
+        "res_df": 41,
+        "max_vif": 2.2750632831082886,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model4b_orthogonal_full_chronos_prolif",
+        "n_total": 49,
+        "n_target_subtype": 25,
+        "n_reference": 24,
+        "res_df": 46,
+        "max_vif": 1.0009821910231136,
+        "guardrail_status": "passed"
+      }
+    ]
+  },
+  "TNBC__tnbc_basal_only": {
+    "n_model0_raw_hits_p005": 0,
+    "n_surviving_growth_avana_p005": 0,
+    "n_surviving_orthogonal_prolif_p005": 0,
+    "arm_diagnostics": [
+      {
+        "model_arm": "Model0_unadjusted",
+        "n_total": 48,
+        "n_target_subtype": 22,
+        "n_reference": 26,
+        "res_df": 46,
+        "max_vif": 1.0,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model1a_growth_avana",
+        "n_total": 44,
+        "n_target_subtype": 21,
+        "n_reference": 23,
+        "res_df": 41,
+        "max_vif": 1.0931847839565472,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model1b_growth_multilib_z",
+        "n_total": 48,
+        "n_target_subtype": 22,
+        "n_reference": 26,
+        "res_df": 45,
+        "max_vif": 1.1443580213981486,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model2_basal_media",
+        "n_total": 46,
+        "n_target_subtype": 21,
+        "n_reference": 25,
+        "res_df": 41,
+        "max_vif": 2.180188724319158,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model3_screen_library",
+        "n_total": 48,
+        "n_target_subtype": 22,
+        "n_reference": 26,
+        "res_df": 44,
+        "max_vif": 1.086842456311975,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model4_combined_growth_media",
+        "n_total": 43,
+        "n_target_subtype": 20,
+        "n_reference": 23,
+        "res_df": 38,
+        "max_vif": 2.152740803999908,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model4b_orthogonal_full_chronos_prolif",
+        "n_total": 46,
+        "n_target_subtype": 22,
+        "n_reference": 24,
+        "res_df": 43,
+        "max_vif": 1.0001031060354695,
+        "guardrail_status": "passed"
+      }
+    ]
+  },
+  "Luminal__primary_inclusive": {
+    "n_model0_raw_hits_p005": 1,
+    "n_surviving_growth_avana_p005": 1,
+    "n_surviving_orthogonal_prolif_p005": 1,
+    "arm_diagnostics": [
+      {
+        "model_arm": "Model0_unadjusted",
+        "n_total": 51,
+        "n_target_subtype": 7,
+        "n_reference": 44,
+        "res_df": 49,
+        "max_vif": 1.0,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model1a_growth_avana",
+        "n_total": 47,
+        "n_target_subtype": 6,
+        "n_reference": 41,
+        "res_df": 44,
+        "max_vif": 1.0015402023096138,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model1b_growth_multilib_z",
+        "n_total": 51,
+        "n_target_subtype": 7,
+        "n_reference": 44,
+        "res_df": 48,
+        "max_vif": 1.0115920260483375,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model2_basal_media",
+        "n_total": 49,
+        "n_target_subtype": 6,
+        "n_reference": 43,
+        "res_df": 44,
+        "max_vif": 2.282915936457685,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model3_screen_library",
+        "n_total": 51,
+        "n_target_subtype": 7,
+        "n_reference": 44,
+        "res_df": 47,
+        "max_vif": 1.0906497271644495,
+        "guardrail_status": "passed"
+      },
+      {
+        "model_arm": "Model4_combined_growth_media",
+        "n_total": 46,
+        "n_target_subtype": 6,
+        "n_reference": 40,
+        "res_df": 41,
+        "max_vif": 2.2704195840294576,
+        "guardrail_status": "prohibited_small_n_or_vif"
+      },
+      {
+        "model_arm": "Model4b_orthogonal_full_chronos_prolif",
+        "n_total": 49,
+        "n_target_subtype": 6,
+        "n_reference": 43,
+        "res_df": 46,
+        "max_vif": 1.0005843647185046,
+        "guardrail_status": "passed"
+      }
+    ]
+  }
+}

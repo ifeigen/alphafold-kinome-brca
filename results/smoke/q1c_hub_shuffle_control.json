@@ -1,0 +1,13 @@
+{
+  "model_name": "M2_l2_logit",
+  "cv_mode": "bipartite",
+  "n_shuffles": 10,
+  "m0_micro_auprc": 0.2455065431572062,
+  "real_micro_auprc": 0.36759442437129897,
+  "real_delta_over_m0": 0.12208788121409278,
+  "shuffled_mean_micro_auprc": 0.38963501574020404,
+  "shuffled_sd_micro_auprc": 0.023861994711349706,
+  "shuffled_mean_delta_over_m0": 0.14412847258299782,
+  "p_real_beats_shuffled": 0.8181818181818182,
+  "hub_fingerprinting_detected": true
+}

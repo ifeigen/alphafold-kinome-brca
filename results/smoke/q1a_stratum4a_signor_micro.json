@@ -1,0 +1,19 @@
+{
+  "n_post_may2023_pairs_in_cohort": 0,
+  "top1_hits": 0,
+  "top5_hits": 0,
+  "top10_hits": 0,
+  "top1_ci95": [
+    NaN,
+    NaN
+  ],
+  "top5_ci95": [
+    NaN,
+    NaN
+  ],
+  "top10_ci95": [
+    NaN,
+    NaN
+  ],
+  "is_low_power_micro_audit": true
+}
