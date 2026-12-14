@@ -187,6 +187,7 @@ GPS6_LEGACY_KINASE_ALIASES: dict[str, tuple[str, ...]] = {
     "ALPHAK1": ("Q96QP1",),   # ALPK1
     "LMR2": ("Q8IWU2",),      # LMTK2
     "G11": ("P49842",),       # STK19
+    "HH498": ("Q59H18",),     # TNNI3K (W-NEW-6)
 }
 
 # W-8: Renamed historical UniProt entry names in Sugiyama 2019 TableS2 -> current canonical UniProt accession

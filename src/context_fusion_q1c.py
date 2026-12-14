@@ -32,6 +32,8 @@ Strictly enforces Gate V1 Blockers 2 & 6 (`plan.md` §3.1 Q1c):
 from __future__ import annotations
 
 import dataclasses
+import json
+from pathlib import Path
 from typing import Any, Sequence
 
 import numpy as np
@@ -510,29 +512,26 @@ def generate_substrate_group_cv_splits(
     return [(sub_folds != f, all_k, sub_folds == f, all_k) for f in range(n_eff)]
 
 
-def _fit_predict_fold_model(
+def _fit_fold_model(
     model_name: str,
     x_tr: np.ndarray,
     y_tr: np.ndarray,
-    x_va: np.ndarray,
     tr_sub_groups: np.ndarray | None = None,
     seed: int = SEED,
-) -> np.ndarray:
+) -> dict[str, Any]:
     """
-    Fit imputer + scaler + model STRICTLY on `x_tr` inside a single CV fold and return
-    predicted probabilities on `x_va` (zero cross-fold leakage!).
+    Fit imputer + scaler + model STRICTLY on `x_tr` inside a single CV fold (zero cross-fold leakage!).
+    Returns a fitted state dict that can predict in arbitrarily small memory-bounded chunks (W-NEW-4).
     """
     if len(np.unique(y_tr)) < 2:
-        return np.full(x_va.shape[0], float(np.mean(y_tr)), dtype=np.float64)
+        return {"is_constant": True, "const_val": float(np.mean(y_tr))}
 
     imputer = SimpleImputer(strategy="median", keep_empty_features=True)
     x_tr_imp = imputer.fit_transform(x_tr)
-    x_va_imp = imputer.transform(x_va)
 
     if model_name == "M2_l2_logit":
         scaler = StandardScaler()
         x_tr_s = scaler.fit_transform(x_tr_imp)
-        x_va_s = scaler.transform(x_va_imp)
 
         # Inner nested-CV alpha selection (using sklearn 1.10 `alpha`, zero warnings!)
         alpha_grid = (0.1, 1.0, 10.0, 100.0)
@@ -560,7 +559,7 @@ def _fit_predict_fold_model(
 
         clf = LogisticRegression(alpha=best_alpha, solver="lbfgs", max_iter=500)
         clf.fit(x_tr_s, y_tr)
-        return clf.predict_proba(x_va_s)[:, 1]
+        return {"is_constant": False, "imputer": imputer, "scaler": scaler, "clf": clf}
 
     if model_name == "M3_monotonic_hgb":
         # Monotonic constraint: +1 on index 0 (`logit_p_afk`), 0 (unconstrained) on rest
@@ -576,12 +575,11 @@ def _fit_predict_fold_model(
             random_state=seed,
         )
         clf.fit(x_tr_imp, y_tr)
-        return clf.predict_proba(x_va_imp)[:, 1]
+        return {"is_constant": False, "imputer": imputer, "scaler": None, "clf": clf}
 
     if model_name == "M4_compact_mlp":
         scaler = StandardScaler()
         x_tr_s = scaler.fit_transform(x_tr_imp)
-        x_va_s = scaler.transform(x_va_imp)
         clf = MLPClassifier(
             hidden_layer_sizes=(32, 32),
             alpha=1e-2,
@@ -592,9 +590,88 @@ def _fit_predict_fold_model(
             random_state=seed,
         )
         clf.fit(x_tr_s, y_tr)
-        return clf.predict_proba(x_va_s)[:, 1]
+        return {"is_constant": False, "imputer": imputer, "scaler": scaler, "clf": clf}
 
     raise ValueError(f"Unsupported model_name: {model_name!r}")
+
+
+def _predict_fitted_model(fitted: dict[str, Any], x_va: np.ndarray) -> np.ndarray:
+    if fitted["is_constant"]:
+        return np.full(x_va.shape[0], fitted["const_val"], dtype=np.float64)
+    x_imp = fitted["imputer"].transform(x_va)
+    if fitted["scaler"] is not None:
+        x_imp = fitted["scaler"].transform(x_imp)
+    return fitted["clf"].predict_proba(x_imp)[:, 1]
+
+
+def _fit_predict_fold_model(
+    model_name: str,
+    x_tr: np.ndarray,
+    y_tr: np.ndarray,
+    x_va: np.ndarray,
+    tr_sub_groups: np.ndarray | None = None,
+    seed: int = SEED,
+) -> np.ndarray:
+    """Fit imputer + scaler + model STRICTLY on `x_tr` inside a single CV fold and predict `x_va`."""
+    fitted = _fit_fold_model(model_name, x_tr, y_tr, tr_sub_groups=tr_sub_groups, seed=seed)
+    return _predict_fitted_model(fitted, x_va)
+
+
+def save_q1c_train_state(
+    path: Path,
+    tensor: Q1cFeatureTensor,
+    truth: np.ndarray,
+    exclude_pair_mask: np.ndarray | None = None,
+) -> None:
+    """
+    Gate V2 HB-5B: Persist Stage 3's exact training `Q1cFeatureTensor`, `truth`, and
+    `exclude_pair_mask` atomically to `.npz` (pickle-free!) so Stage 3 -> Stage 4 partial
+    resumes ALWAYS reproduce identical co-primary `Q1c_context_fusion` posteriors.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    meta = {
+        "feature_names": list(tensor.feature_names),
+        "substrate_genes": list(tensor.substrate_genes),
+        "kinase_accessions": list(tensor.kinase_accessions),
+        "kinase_families": list(tensor.kinase_families),
+        "tumor_context_col_indices": [int(i) for i in tensor.tumor_context_col_indices],
+        "has_exclude_pair_mask": exclude_pair_mask is not None,
+    }
+    excl_arr = (
+        np.asarray(exclude_pair_mask, dtype=bool)
+        if exclude_pair_mask is not None
+        else np.zeros_like(truth, dtype=bool)
+    )
+    np.savez_compressed(
+        path,
+        features=np.asarray(tensor.features, dtype=np.float32),
+        afk_scores=np.asarray(tensor.afk_scores, dtype=np.float32),
+        m1_expressed_mask=np.asarray(tensor.m1_expressed_mask, dtype=bool),
+        truth=np.asarray(truth, dtype=bool),
+        exclude_pair_mask=excl_arr,
+        meta_json=np.array(json.dumps(meta), dtype=np.str_),
+    )
+
+
+def load_q1c_train_state(
+    path: Path,
+) -> tuple[Q1cFeatureTensor, np.ndarray, np.ndarray | None]:
+    """Reload Stage 3 training tensor, truth mask, and optional `exclude_pair_mask` without pickle."""
+    with np.load(path, allow_pickle=False) as z:
+        meta = json.loads(str(z["meta_json"].item()))
+        tensor = Q1cFeatureTensor(
+            features=z["features"].astype(np.float32),
+            feature_names=list(meta["feature_names"]),
+            afk_scores=z["afk_scores"].astype(np.float32),
+            m1_expressed_mask=z["m1_expressed_mask"].astype(bool),
+            substrate_genes=list(meta["substrate_genes"]),
+            kinase_accessions=list(meta["kinase_accessions"]),
+            kinase_families=list(meta["kinase_families"]),
+            tumor_context_col_indices=[int(i) for i in meta["tumor_context_col_indices"]],
+        )
+        truth = z["truth"].astype(bool)
+        excl = z["exclude_pair_mask"].astype(bool) if meta.get("has_exclude_pair_mask", False) else None
+    return tensor, truth, excl
 
 
 def evaluate_model_ladder_cv(
@@ -606,17 +683,26 @@ def evaluate_model_ladder_cv(
     stratum_name: str = "stratum2a",
     run_m4: bool = False,
     seed: int = SEED,
+    exclude_pair_mask: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """
     Evaluate the Q1c model ladder (`M0`, `M1`, `M2`, `M3`, optional gated `M4`) under
     either co-primary Gate A (`cv_mode='bipartite'`) or Gate B (`cv_mode='substrate_group'`).
 
-    Enforces Blocker 6 low-count fallback (`n_pos < 300` -> skips `M3` and `M4` cleanly).
+    Enforces Blocker 6 low-count fallback (`n_pos < 300` -> skips `M3` and `M4` cleanly)
+    AND Gate V2 HB-5F (`exclude_pair_mask` omits known `GPS 6.0` / `Sugiyama 2019` training
+    positives from both train-fold `y=0` negatives and validation denominators!).
     """
     truth = np.asarray(true_mask, dtype=bool)
+    excl = (
+        (np.asarray(exclude_pair_mask, dtype=bool) & (~truth))
+        if exclude_pair_mask is not None
+        else np.zeros_like(truth, dtype=bool)
+    )
     n_sites, n_k, n_feat = tensor.features.shape
     n_pos = int(truth.sum())
-    n_pairs = int(n_sites * n_k)
+    n_masked = int(excl.sum())
+    n_pairs = int(n_sites * n_k) - n_masked
     low_count_fallback = n_pos < LOW_COUNT_FALLBACK_THRESHOLD
 
     if cv_mode == "bipartite":
@@ -634,12 +720,12 @@ def evaluate_model_ladder_cv(
     # M0: Static AFK
     m0 = tensor.afk_scores.astype(np.float64)
     oof_preds["M0_static_afk"] = m0
-    metrics_out["M0_static_afk"] = compute_retrieval_metrics(m0, truth)
+    metrics_out["M0_static_afk"] = compute_retrieval_metrics(m0, truth, exclude_pair_mask=excl)
 
     # M1: Zero-parameter linear-FPKM expression-gated AFK
     m1 = m0 * tensor.m1_expressed_mask[None, :].astype(np.float64)
     oof_preds["M1_expr_gated_afk"] = m1
-    metrics_out["M1_expr_gated_afk"] = compute_retrieval_metrics(m1, truth)
+    metrics_out["M1_expr_gated_afk"] = compute_retrieval_metrics(m1, truth, exclude_pair_mask=excl)
 
     # Learned models: M2 always runs; M3/M4 skip cleanly if n_pos < 300
     learned_models = ["M2_l2_logit"]
@@ -657,10 +743,11 @@ def evaluate_model_ladder_cv(
     for mname in learned_models:
         oof = np.full((n_sites, n_k), np.nan, dtype=np.float64)
         for fold_i, (tr_s, tr_k, va_s, va_k) in enumerate(splits):
-            x_tr = tensor.features[np.ix_(tr_s, tr_k)].reshape(-1, n_feat)
-            y_tr = truth[np.ix_(tr_s, tr_k)].ravel().astype(np.int32)
+            tr_keep = (~excl[np.ix_(tr_s, tr_k)]).ravel()
+            x_tr = tensor.features[np.ix_(tr_s, tr_k)].reshape(-1, n_feat)[tr_keep]
+            y_tr = truth[np.ix_(tr_s, tr_k)].ravel().astype(np.int32)[tr_keep]
             x_va = tensor.features[np.ix_(va_s, va_k)].reshape(-1, n_feat)
-            tr_groups = np.repeat(sub_genes_arr[tr_s], int(np.sum(tr_k)))
+            tr_groups = np.repeat(sub_genes_arr[tr_s], int(np.sum(tr_k)))[tr_keep]
             preds = _fit_predict_fold_model(
                 mname, x_tr, y_tr, x_va, tr_sub_groups=tr_groups, seed=seed + fold_i
             )
@@ -668,7 +755,7 @@ def evaluate_model_ladder_cv(
         if np.isnan(oof).any():
             raise AssertionError(f"Unfilled OOF cells detected in {mname} ({cv_mode})")
         oof_preds[mname] = oof
-        metrics_out[mname] = compute_retrieval_metrics(oof, truth)
+        metrics_out[mname] = compute_retrieval_metrics(oof, truth, exclude_pair_mask=excl)
 
     return {
         "stratum": stratum_name,
@@ -676,6 +763,7 @@ def evaluate_model_ladder_cv(
         "n_sites": n_sites,
         "n_kinases": n_k,
         "n_pairs": n_pairs,
+        "n_pairs_masked": n_masked,
         "n_pos": n_pos,
         "n_neg": n_pairs - n_pos,
         "low_count_fallback_active": low_count_fallback,
@@ -694,6 +782,7 @@ def run_hub_fingerprinting_negative_control(
     n_sub_folds: int = 5,
     n_fam_folds: int = 5,
     seed: int = SEED,
+    exclude_pair_mask: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """
     Blocker 6 mandatory negative control:
@@ -703,6 +792,11 @@ def run_hub_fingerprinting_negative_control(
     (or fails to beat the shuffled null at `p < 0.05`), flag `hub_fingerprinting_detected=True`!
     """
     truth = np.asarray(true_mask, dtype=bool)
+    excl = (
+        (np.asarray(exclude_pair_mask, dtype=bool) & (~truth))
+        if exclude_pair_mask is not None
+        else np.zeros_like(truth, dtype=bool)
+    )
     n_sites, n_k, n_feat = tensor.features.shape
 
     if cv_mode == "bipartite":
@@ -713,20 +807,23 @@ def run_hub_fingerprinting_negative_control(
         splits = generate_substrate_group_cv_splits(tensor.substrate_genes, truth, n_folds=n_sub_folds)
 
     valid_rows = truth.sum(axis=1) > 0
-    m0_metrics = compute_retrieval_metrics(tensor.afk_scores, truth)
+    keep_eval_flat = (~excl[valid_rows]).ravel()
+    y_eval_flat = truth[valid_rows].ravel().astype(np.int32)[keep_eval_flat]
+    m0_metrics = compute_retrieval_metrics(tensor.afk_scores, truth, exclude_pair_mask=excl)
     m0_auprc = float(m0_metrics["micro_auprc"])
 
     def _eval_with_features(feat_arr: np.ndarray, run_seed: int) -> float:
         oof = np.full((n_sites, n_k), np.nan, dtype=np.float64)
         for fold_i, (tr_s, tr_k, va_s, va_k) in enumerate(splits):
-            x_tr = feat_arr[np.ix_(tr_s, tr_k)].reshape(-1, n_feat)
-            y_tr = truth[np.ix_(tr_s, tr_k)].ravel().astype(np.int32)
+            tr_keep = (~excl[np.ix_(tr_s, tr_k)]).ravel()
+            x_tr = feat_arr[np.ix_(tr_s, tr_k)].reshape(-1, n_feat)[tr_keep]
+            y_tr = truth[np.ix_(tr_s, tr_k)].ravel().astype(np.int32)[tr_keep]
             x_va = feat_arr[np.ix_(va_s, va_k)].reshape(-1, n_feat)
             # Fast fixed-alpha L2 logistic or HGB inside shuffle null for tractable 100-perm runtime
             preds = _fit_predict_fold_model(model_name, x_tr, y_tr, x_va, tr_sub_groups=None, seed=run_seed + fold_i)
             oof[np.ix_(va_s, va_k)] = preds.reshape(int(np.sum(va_s)), int(np.sum(va_k)))
-        # Gate V2 W-4: align row mask strictly to valid_rows (truth.sum(axis=1) > 0) matching compute_retrieval_metrics
-        return float(average_precision_score(truth[valid_rows].ravel().astype(np.int32), oof[valid_rows].ravel()))
+        # Gate V2 W-4 & HB-5F: align row & exclude_pair masks strictly with compute_retrieval_metrics
+        return float(average_precision_score(y_eval_flat, oof[valid_rows].ravel()[keep_eval_flat]))
 
     real_auprc = _eval_with_features(tensor.features, seed)
     real_delta = real_auprc - m0_auprc
@@ -772,6 +869,7 @@ def evaluate_m4_adoption_gate(
     m4_hub_control: dict[str, Any] | None = None,
     n_boot: int = 2_000,
     seed: int = SEED,
+    exclude_pair_mask: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """
     plan.md §3.1 Q1c M4 adoption gate:
@@ -790,7 +888,15 @@ def evaluate_m4_adoption_gate(
     m4_oof = bipartite_result["oof_predictions"]["M4_compact_mlp"]
     base_oof = bipartite_result["oof_predictions"][best_base]
 
-    boot = paired_substrate_cluster_bootstrap(m4_oof, base_oof, true_mask, substrate_genes, n_boot=n_boot, seed=seed)
+    boot = paired_substrate_cluster_bootstrap(
+        m4_oof,
+        base_oof,
+        true_mask,
+        substrate_genes,
+        n_boot=n_boot,
+        seed=seed,
+        exclude_pair_mask=exclude_pair_mask,
+    )
     delta_micro = float(
         bipartite_result["metrics"]["M4_compact_mlp"]["micro_auprc"]
         - bipartite_result["metrics"][best_base]["micro_auprc"]
@@ -816,25 +922,56 @@ def fit_final_q1c_posteriors(
     eval_tensor: Q1cFeatureTensor,
     model_name: str = "M2_l2_logit",
     seed: int = SEED,
+    exclude_pair_mask: np.ndarray | None = None,
+    chunk_sites: int = 500,
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """
     Fit final leakage-free Q1c fusion model strictly on `train_tensor` (`Stratum 2a`)
     and predict calibrated posteriors `(N_eval, K)` on `eval_tensor` (e.g., dark sites
-    for Stage 4 Q2b/Q2c). Respects low-count fallback (`n_pos < 300` forces `M2_l2_logit`).
+    for Stage 4 Q2b/Q2c) in memory-bounded site chunks (`chunk_sites=500`, W-NEW-4) to stay
+    well below the `< 1.0 GiB` RSS budget even on `~21k` dark sites.
+    Strictly omits `exclude_pair_mask` pairs (`HB-5F`) and respects low-count fallback.
     """
     truth = np.asarray(train_truth, dtype=bool)
+    excl = (
+        (np.asarray(exclude_pair_mask, dtype=bool) & (~truth))
+        if exclude_pair_mask is not None
+        else np.zeros_like(truth, dtype=bool)
+    )
     n_pos = int(truth.sum())
     eff_model = "M2_l2_logit" if (n_pos < LOW_COUNT_FALLBACK_THRESHOLD and model_name != "M1_expr_gated_afk") else model_name
 
     if eff_model == "M1_expr_gated_afk" or n_pos < 5:
         post = eval_tensor.afk_scores.astype(np.float64) * eval_tensor.m1_expressed_mask[None, :].astype(np.float64)
-        return post, {"model_used": "M1_expr_gated_afk", "n_pos_train": n_pos, "fallback_to_m1": n_pos < 5}
+        return post, {
+            "model_used": "M1_expr_gated_afk",
+            "n_pos_train": n_pos,
+            "n_pairs_masked_train": int(excl.sum()),
+            "fallback_to_m1": n_pos < 5,
+        }
 
     n_tr_s, n_tr_k, n_feat = train_tensor.features.shape
     n_ev_s, n_ev_k, _ = eval_tensor.features.shape
-    x_tr = train_tensor.features.reshape(-1, n_feat)
-    y_tr = truth.ravel().astype(np.int32)
-    x_ev = eval_tensor.features.reshape(-1, n_feat)
-    tr_groups = np.repeat(np.asarray(train_tensor.substrate_genes), n_tr_k)
-    preds = _fit_predict_fold_model(eff_model, x_tr, y_tr, x_ev, tr_sub_groups=tr_groups, seed=seed)
-    return preds.reshape(n_ev_s, n_ev_k), {"model_used": eff_model, "n_pos_train": n_pos, "fallback_to_m1": False}
+    tr_keep = (~excl).ravel()
+    x_tr = train_tensor.features.reshape(-1, n_feat)[tr_keep]
+    y_tr = truth.ravel().astype(np.int32)[tr_keep]
+    tr_groups = np.repeat(np.asarray(train_tensor.substrate_genes), n_tr_k)[tr_keep]
+
+    fitted = _fit_fold_model(eff_model, x_tr, y_tr, tr_sub_groups=tr_groups, seed=seed)
+
+    # Gate V2 W-NEW-4: Predict in bounded chunks of `chunk_sites` sites to prevent float64 RAM spikes
+    out_post = np.empty((n_ev_s, n_ev_k), dtype=np.float64)
+    step = max(1, int(chunk_sites))
+    for start in range(0, n_ev_s, step):
+        stop = min(n_ev_s, start + step)
+        x_chunk = eval_tensor.features[start:stop].reshape(-1, n_feat)
+        p_chunk = _predict_fitted_model(fitted, x_chunk)
+        out_post[start:stop] = p_chunk.reshape(stop - start, n_ev_k)
+
+    return out_post, {
+        "model_used": eff_model,
+        "n_pos_train": n_pos,
+        "n_pairs_masked_train": int(excl.sum()),
+        "chunk_sites": step,
+        "fallback_to_m1": False,
+    }

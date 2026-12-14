@@ -359,6 +359,7 @@ def clopper_pearson_ci(k: int, n: int, alpha: float = 0.05) -> tuple[float, floa
 def compute_retrieval_metrics(
     scores: np.ndarray,
     true_mask: np.ndarray,
+    exclude_pair_mask: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """
     Compute BOTH per-pair pooled metrics AND per-site min-rank metrics (Warning 2):
@@ -367,6 +368,10 @@ def compute_retrieval_metrics(
         `auCDF@10`, `auCDF@25`, `mean_site_auroc`, `mean_site_auprc`,
         explicitly separating `single_kinase_mrr` (`61.4%` sites where AUPRC = 1/rank)
         from `multi_kinase_mean_auprc`.
+      - Gate V2 HB-5F: When `exclude_pair_mask` is supplied (e.g., `GPS 6.0` / `Sugiyama 2019`
+        known training positives excluded from `Stratum 2a`), masked non-target pairs are omitted
+        from BOTH pooled micro-AUPRC/AUROC denominators and per-site rankings so known training
+        positives are NEVER scored as false negatives (`y = 0`).
     """
     scores = np.asarray(scores, dtype=np.float64)
     truth = np.asarray(true_mask, dtype=bool)
@@ -374,17 +379,25 @@ def compute_retrieval_metrics(
     if n_sites == 0 or not np.any(truth):
         return {"n_sites": int(n_sites), "n_pairs_pos": 0}
 
+    excl = (
+        (np.asarray(exclude_pair_mask, dtype=bool) & (~truth))
+        if exclude_pair_mask is not None
+        else np.zeros_like(truth, dtype=bool)
+    )
+
     # Only evaluate sites with at least 1 positive kinase in this universe
     pos_counts = truth.sum(axis=1)
     valid = pos_counts > 0
     scores_v = scores[valid]
     truth_v = truth[valid]
+    excl_v = excl[valid]
     pos_v = pos_counts[valid]
     nv = int(scores_v.shape[0])
 
-    # 1. Per-pair pooled micro metrics
-    y_flat = truth_v.ravel().astype(np.int32)
-    s_flat = scores_v.ravel()
+    # 1. Per-pair pooled micro metrics (omitting masked pairs)
+    keep_flat = (~excl_v).ravel()
+    y_flat = truth_v.ravel().astype(np.int32)[keep_flat]
+    s_flat = scores_v.ravel()[keep_flat]
     micro_auroc = float(roc_auc_score(y_flat, s_flat)) if len(np.unique(y_flat)) == 2 else np.nan
     micro_auprc = float(average_precision_score(y_flat, s_flat)) if len(np.unique(y_flat)) == 2 else np.nan
 
@@ -396,16 +409,19 @@ def compute_retrieval_metrics(
     multi_auprcs: list[float] = []
 
     for i in range(nv):
-        # Ranks 1..K (1 = highest score)
-        ranks = stats.rankdata(-scores_v[i], method="average")
-        true_ranks = ranks[truth_v[i]]
+        keep_i = ~excl_v[i]
+        si = scores_v[i, keep_i]
+        ti = truth_v[i, keep_i]
+        # Ranks 1..K_eff (1 = highest score)
+        ranks = stats.rankdata(-si, method="average")
+        true_ranks = ranks[ti]
         mr = float(np.min(true_ranks))
         min_ranks[i] = mr
 
-        yi = truth_v[i].astype(np.int32)
-        if 0 < yi.sum() < n_k:
-            site_aurocs.append(float(roc_auc_score(yi, scores_v[i])))
-            ap = float(average_precision_score(yi, scores_v[i]))
+        yi = ti.astype(np.int32)
+        if 0 < yi.sum() < len(yi):
+            site_aurocs.append(float(roc_auc_score(yi, si)))
+            ap = float(average_precision_score(yi, si))
             site_auprcs.append(ap)
             if pos_v[i] == 1:
                 single_mrrs.append(1.0 / mr)
@@ -421,6 +437,7 @@ def compute_retrieval_metrics(
         "n_sites": nv,
         "n_kinases": int(n_k),
         "n_pairs_pos": int(truth_v.sum()),
+        "n_pairs_masked": int(excl_v.sum()),
         "frac_single_kinase_sites": float(np.mean(pos_v == 1)),
         "micro_auroc": micro_auroc,
         "micro_auprc": micro_auprc,
@@ -446,6 +463,7 @@ def paired_substrate_cluster_bootstrap(
     substrate_genes: Sequence[str],
     n_boot: int = 2_000,
     seed: int = SEED,
+    exclude_pair_mask: np.ndarray | None = None,
 ) -> dict[str, dict[str, float]]:
     """
     Paired substrate-gene cluster bootstrap (`B = 2,000`, `SEED = 20261213`) for
@@ -453,10 +471,16 @@ def paired_substrate_cluster_bootstrap(
     independent across resamples.
     """
     truth = np.asarray(true_mask, dtype=bool)
+    excl = (
+        (np.asarray(exclude_pair_mask, dtype=bool) & (~truth))
+        if exclude_pair_mask is not None
+        else np.zeros_like(truth, dtype=bool)
+    )
     valid = truth.sum(axis=1) > 0
     sa = np.asarray(scores_a, dtype=np.float64)[valid]
     sb = np.asarray(scores_b, dtype=np.float64)[valid]
     tr = truth[valid]
+    ex = excl[valid]
     genes = np.asarray(list(substrate_genes), dtype=str)[valid]
     nv, n_k = sa.shape
 
@@ -467,13 +491,14 @@ def paired_substrate_cluster_bootstrap(
     ap_b = np.empty(nv, dtype=np.float64)
     ks10 = np.arange(1, 11, dtype=np.float64)
     for i in range(nv):
-        ra = stats.rankdata(-sa[i], method="average")
-        rb = stats.rankdata(-sb[i], method="average")
-        mr_a[i] = float(np.min(ra[tr[i]]))
-        mr_b[i] = float(np.min(rb[tr[i]]))
-        yi = tr[i].astype(np.int32)
-        ap_a[i] = float(average_precision_score(yi, sa[i]))
-        ap_b[i] = float(average_precision_score(yi, sb[i]))
+        ki = ~ex[i]
+        ra = stats.rankdata(-sa[i, ki], method="average")
+        rb = stats.rankdata(-sb[i, ki], method="average")
+        mr_a[i] = float(np.min(ra[tr[i, ki]]))
+        mr_b[i] = float(np.min(rb[tr[i, ki]]))
+        yi = tr[i, ki].astype(np.int32)
+        ap_a[i] = float(average_precision_score(yi, sa[i, ki]))
+        ap_b[i] = float(average_precision_score(yi, sb[i, ki]))
 
     top5_a = (mr_a <= 5.0).astype(np.float64)
     top5_b = (mr_b <= 5.0).astype(np.float64)
@@ -504,20 +529,22 @@ def paired_substrate_cluster_bootstrap(
         deltas["delta_top5_recall"][b] = float(np.mean(top5_a[idx] - top5_b[idx]))
         deltas["delta_auCDF@10"][b] = float(np.mean(aucdf10_a[idx] - aucdf10_b[idx]))
         deltas["delta_mean_site_auprc"][b] = float(np.mean(ap_a[idx] - ap_b[idx]))
-        y_b = tr[idx].ravel().astype(np.int32)
+        kb = (~ex[idx]).ravel()
+        y_b = tr[idx].ravel().astype(np.int32)[kb]
         deltas["delta_micro_auprc"][b] = float(
-            average_precision_score(y_b, sa[idx].ravel()) - average_precision_score(y_b, sb[idx].ravel())
+            average_precision_score(y_b, sa[idx].ravel()[kb]) - average_precision_score(y_b, sb[idx].ravel()[kb])
         )
         deltas["delta_mtkr"][b] = float(np.median(mr_a[idx]) - np.median(mr_b[idx]))
 
-    y_all = tr.ravel().astype(np.int32)
+    k_all = (~ex).ravel()
+    y_all = tr.ravel().astype(np.int32)[k_all]
     point = {
         "delta_top1_recall": float(np.mean(top1_a - top1_b)),
         "delta_top5_recall": float(np.mean(top5_a - top5_b)),
         "delta_auCDF@10": float(np.mean(aucdf10_a - aucdf10_b)),
         "delta_mean_site_auprc": float(np.mean(ap_a - ap_b)),
         "delta_micro_auprc": float(
-            average_precision_score(y_all, sa.ravel()) - average_precision_score(y_all, sb.ravel())
+            average_precision_score(y_all, sa.ravel()[k_all]) - average_precision_score(y_all, sb.ravel()[k_all])
         ),
         "delta_mtkr": float(np.median(mr_a) - np.median(mr_b)),
     }
