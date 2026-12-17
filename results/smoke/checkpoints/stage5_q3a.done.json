@@ -2,9 +2,9 @@
   "stage": "stage5_q3a",
   "mode": "smoke",
   "seed": 20261213,
-  "elapsed_sec": 3.8,
-  "peak_rss_mb": 851.78,
-  "timestamp_utc": "2026-12-14T18:45:06.291629+00:00",
+  "elapsed_sec": 3.291,
+  "peak_rss_mb": 925.63,
+  "timestamp_utc": "2026-12-14T19:58:48.894172+00:00",
   "summary": {
     "n_candidates_requested": 7,
     "n_subtype_arms": 5,

@@ -2,9 +2,9 @@
   "stage": "stage2_q1a_q1b",
   "mode": "smoke",
   "seed": 20261213,
-  "elapsed_sec": 26.972,
-  "peak_rss_mb": 839.75,
-  "timestamp_utc": "2026-12-14T18:43:11.048081+00:00",
+  "elapsed_sec": 19.221,
+  "peak_rss_mb": 850.01,
+  "timestamp_utc": "2026-12-14T19:56:55.806837+00:00",
   "summary": {
     "mouse_ortholog_stats": {
       "mouse_rows_in": 5654,
@@ -21,8 +21,9 @@
       "stratum3a_open_license": 2824,
       "stratum3a_nlp_only": 593
     },
-    "n_bench_sites_evaluated": 60,
-    "stratum4a_pairs": 0,
+    "n_bench_sites_evaluated": 64,
+    "stratum3b_rows": 21,
+    "stratum4a_pairs": 4,
     "benchmarkin_eval_rows": 213,
     "py_coverage_gap": {
       "cptac_localized_1_1_total": 25859,
@@ -35,6 +36,6 @@
       "cptac_st_absent_from_afk_catalog": 24442,
       "afk_catalog_coverage_of_mapped_st": 4.0911508407314974e-05
     },
-    "pu_tier_summary_rows": 5
+    "pu_tier_summary_rows": 10
   }
 }

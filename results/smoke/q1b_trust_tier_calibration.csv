@@ -1,0 +1,11 @@
+stratum,tier,tier_rank,n_sites,top1_hit_rate,top5_hit_rate,top10_hit_rate,top1_lift_over_random,mean_top1_prob
+stratum1_manual_curated,very low,0,5,0.0,0.2,0.4,0.0,0.18750840276479722
+stratum1_manual_curated,low,1,18,0.0,0.05555555555555555,0.1111111111111111,0.0,0.29374738534291583
+stratum1_manual_curated,medium,2,12,0.0,0.08333333333333333,0.16666666666666666,0.0,0.3803145835796992
+stratum1_manual_curated,high,3,10,0.1,0.3,0.3,24.8,0.4436997056007385
+stratum1_manual_curated,very high,4,8,0.0,0.0,0.0,0.0,0.5564089976251125
+stratum2a_non_training_pairs,very low,0,3,0.0,0.3333333333333333,0.6666666666666666,0.0,0.192889337738355
+stratum2a_non_training_pairs,low,1,9,0.0,0.0,0.1111111111111111,0.0,0.3008224450879627
+stratum2a_non_training_pairs,medium,2,7,0.0,0.14285714285714285,0.2857142857142857,0.0,0.34438057456697735
+stratum2a_non_training_pairs,high,3,7,0.0,0.2857142857142857,0.2857142857142857,0.0,0.3989835722105844
+stratum2a_non_training_pairs,very high,4,4,0.0,0.0,0.0,0.0,0.5452582538127899

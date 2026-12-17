@@ -1,0 +1,48 @@
+{
+  "PAM50_Her2": {
+    "n_boot": 50,
+    "tau": 0.25,
+    "tier1_freq_threshold": 0.7,
+    "top10_jaccard": {
+      "mean": 0.7436363636363637,
+      "median": 0.6666666666666666,
+      "ci95_low": 0.6666666666666666,
+      "ci95_high": 1.0
+    },
+    "top20_jaccard": {
+      "mean": 1.0,
+      "median": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0
+    },
+    "spearman_rank_stability": {
+      "mean": 0.8864195804195805,
+      "median": 0.9020979020979022,
+      "ci95_low": 0.6760489510489511,
+      "ci95_high": 0.9930069930069931
+    }
+  },
+  "PAM50_Basal": {
+    "n_boot": 50,
+    "tau": 0.25,
+    "tier1_freq_threshold": 0.7,
+    "top10_jaccard": {
+      "mean": 0.7866666666666667,
+      "median": 0.8181818181818182,
+      "ci95_low": 0.6666666666666666,
+      "ci95_high": 1.0
+    },
+    "top20_jaccard": {
+      "mean": 1.0,
+      "median": 1.0,
+      "ci95_low": 1.0,
+      "ci95_high": 1.0
+    },
+    "spearman_rank_stability": {
+      "mean": 0.9255384615384616,
+      "median": 0.9335664335664338,
+      "ci95_low": 0.7847902097902099,
+      "ci95_high": 0.9984265734265735
+    }
+  }
+}

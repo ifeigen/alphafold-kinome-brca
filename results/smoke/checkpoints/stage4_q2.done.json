@@ -2,9 +2,9 @@
   "stage": "stage4_q2",
   "mode": "smoke",
   "seed": 20261213,
-  "elapsed_sec": 78.374,
-  "peak_rss_mb": 839.75,
-  "timestamp_utc": "2026-12-14T18:45:02.407985+00:00",
+  "elapsed_sec": 78.008,
+  "peak_rss_mb": 850.01,
+  "timestamp_utc": "2026-12-14T19:58:45.528364+00:00",
   "summary": {
     "dark_site_summary": {
       "cptac_1_1_st_mapped": 24443,
@@ -12,8 +12,10 @@
       "absent_from_afk_excluded": 0,
       "strict_dark_sites_retained": 21860
     },
+    "q1c_passed_gate": false,
+    "q1c_deployment_recommendation": "M1_expr_gated_afk",
     "q2a_total_rows": 1158,
-    "q2b_total_rows": 26784,
+    "q2b_total_rows": 30408,
     "q2c_contrasts_evaluated": [
       "PAM50_Her2",
       "PAM50_Basal"

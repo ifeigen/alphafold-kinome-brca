@@ -3,8 +3,8 @@
   "mode": "smoke",
   "seed": 20261213,
   "pythonhashseed_env": "20261213",
-  "git_head_sha": "208dbe68f1ff3aaba6424a39fa06c1128ae85d7d",
-  "timestamp_utc": "2026-12-14T18:49:48.504315+00:00",
+  "git_head_sha": "556a1b23b981acf3704b3e4971044e53832736ee",
+  "timestamp_utc": "2026-12-14T19:58:53.266106+00:00",
   "python_version": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
   "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
   "package_versions": {
@@ -21,103 +21,107 @@
     "pytest": "9.2.0",
     "requests": "2.34.2"
   },
-  "resumed_stages": [
-    "stage0_harmonize",
-    "stage1_batch_audit",
-    "stage2_q1a_q1b",
-    "stage3_q1c",
-    "stage4_q2",
-    "stage5_q3a",
-    "stage6_q3b"
-  ],
+  "resumed_stages": [],
   "stage_timings_sec": {
-    "stage0_harmonize": 0.0,
-    "stage1_batch_audit": 0.0,
-    "stage2_q1a_q1b": 0.0,
-    "stage3_q1c": 0.0,
-    "stage4_q2": 0.0,
-    "stage5_q3a": 0.0,
-    "stage6_q3b": 0.0
+    "stage0_harmonize": 7.593,
+    "stage1_batch_audit": 3.91,
+    "stage2_q1a_q1b": 19.221,
+    "stage3_q1c": 31.55,
+    "stage4_q2": 78.008,
+    "stage5_q3a": 3.291,
+    "stage6_q3b": 4.201
   },
-  "total_elapsed_sec": 19.686,
-  "peak_rss_mb": 740.84,
+  "total_elapsed_sec": 167.96,
+  "peak_rss_mb": 925.63,
   "dataset_manifest_sha256": "3489d5d286af19ced18fa36fcd9e7c65d61906c70e2184b8fdeee4907403e388",
   "outputs": {
     "results/smoke/checkpoints/stage0_harmonize.done.json": {
-      "bytes": 1654,
-      "sha256": "3c212727bc78490cd4ae5d41fb6270f810c0c9726f4a05c6e87f72f822ecaaa7"
+      "bytes": 1697,
+      "sha256": "82fb41976fc0a3e046733b687fcd8b7fc43c6396473b6a73b538808c4e332b19"
     },
     "results/smoke/q2a_leek_batch_audit.json": {
       "bytes": 30184,
       "sha256": "c0e9ddc247c0f988b72eb67633cb13da691848956d54572695500fd088b0e860"
     },
     "results/smoke/checkpoints/stage1_batch_audit.done.json": {
-      "bytes": 801,
-      "sha256": "e6000a08f852be144507b32bff68c3212e2a227e9f6d4eb6826c9a9e5514912e"
+      "bytes": 800,
+      "sha256": "9ce7d1d6183afc78087d1829c7f5880ee60a2ffa601515e5d40b73d705a943d2"
     },
     "results/smoke/q1a_stratum_metrics.csv": {
-      "bytes": 7269,
-      "sha256": "147a5ad1a067ace8d1790a4cb1ac12c3ebfa8163ace7605f2c3a692c57355044"
+      "bytes": 7969,
+      "sha256": "c9a79ca5021bf6c5a2c1d8a8e6d592090bae7d005ecbb061e0292e57f9b49ada"
+    },
+    "results/smoke/q1a_stratum3b_groups_and_bins.csv": {
+      "bytes": 5472,
+      "sha256": "32f791251095ef6523333286aad6095ed0ba647f5514d557bf7ce6df0f31d698"
     },
     "results/smoke/q1a_bootstrap_ci.json": {
-      "bytes": 11771,
-      "sha256": "7c9687cf8d047c87554f5bb480bbff4b4f03fd5005f64dbf3800dec68f96dabc"
+      "bytes": 11973,
+      "sha256": "9a90ea2fc55210423fc75e2ac897e46904ae6b99282f93d61b711976366f9af4"
     },
     "results/smoke/q1a_stratum4a_signor_micro.json": {
-      "bytes": 251,
-      "sha256": "8cf46fb328e3371fbc0592e978a2df8a30cc652f5c84c50d885897b484eb5426"
+      "bytes": 357,
+      "sha256": "e1e5bc443d76495900a04f18248ac9e13310c2bd1dcd5a908e0557f20289bc2d"
     },
     "results/smoke/q1a_benchmarkin_sensitivity.csv": {
       "bytes": 21702,
       "sha256": "d7d413768dc000d0e67144c14cc0037c38cc6a1c762a79b6811d05013d6532d8"
     },
+    "results/smoke/q1b_trust_tier_calibration.csv": {
+      "bytes": 1011,
+      "sha256": "d07fcb2b17c112ec06f59a07ef6dd5d3b2d598dd17d7b633664b3d098b17408d"
+    },
+    "results/smoke/q1b_pu_calibration_summary.json": {
+      "bytes": 1614,
+      "sha256": "dce6c5d3d65da140e11f1c94e03898441a0a206821f5b751655c887c141c5436"
+    },
     "results/smoke/q1b_calibration_pu_audit.csv": {
-      "bytes": 953,
-      "sha256": "b4ccd52881e78075df4f3b1e3f0d006ce6c73f8db202553faffa593bb79f78a5"
+      "bytes": 1716,
+      "sha256": "ad35dec34849882e148fe8ebb9aa408dcd9a85b0258991c1bec2a592d63c27e0"
     },
     "results/smoke/q1b_ghost_kinase_grid.csv": {
       "bytes": 1182,
       "sha256": "137175a514f2a7f2996e1d9d3df9b1516af2d38aeb7de510a9c854c4b19acb21"
     },
     "results/smoke/q1b_failure_strata.csv": {
-      "bytes": 1290,
-      "sha256": "0b2cf604b483e3509cbd3851644d3d0e8c2cf0cc218651486398b7be68e8f3cc"
+      "bytes": 1235,
+      "sha256": "eb665501b95c0593d4696e389ae6083926f4ead52f92687efa57f90dc3ed987d"
     },
     "results/smoke/q1b_py_coverage_gap.json": {
       "bytes": 402,
       "sha256": "825f7f65440943a7e556294eb595ebe1cceaff737bdc55c31864334d069c547e"
     },
     "results/smoke/checkpoints/stage2_q1a_q1b.done.json": {
-      "bytes": 1228,
-      "sha256": "a93506b171a414d073cc4240a89f88ba7804b4558685da21e371c8c72f190105"
+      "bytes": 1255,
+      "sha256": "4269580a4627bb5bcb9ba20728272846c9521f9a2f6af10cd1021391aa41831d"
     },
     "results/smoke/q1c_cv_summary.csv": {
-      "bytes": 2780,
-      "sha256": "3227f98a4861192e9b1ce0ba0e38ffc8851731be84d9691b76feadc271ff7de6"
+      "bytes": 2928,
+      "sha256": "edb74f72ee4bbc45458db38fa4bab50ba20dc8b8e4c6c5564f6727e248ac2d36"
     },
     "results/smoke/q1c_ablation_delta.json": {
-      "bytes": 201,
-      "sha256": "fb2d461045d67976bc893889749a7c26100597e9b789c4ddffadbc4647216532"
+      "bytes": 202,
+      "sha256": "3d9785bc922c00c95fcf48d77d89a3815c51f5ed03f3aec2d2dcf8afbfc75831"
     },
     "results/smoke/q1c_hub_shuffle_control.json": {
-      "bytes": 451,
-      "sha256": "ca40312bf0e0746c1ccf8375fef60d293052b33cc90c03971c49b8b8d264beef"
+      "bytes": 693,
+      "sha256": "b02ffa436b9189240c5299464a2a49ae877ad3bf1af33fb9eb741b648ca79609"
     },
     "results/smoke/q1c_cv_predictions.parquet": {
-      "bytes": 7051,
-      "sha256": "09a5d7aa21631af4a674ebf2ca8862e381670917db93b917f8a4b6d10ba71c53"
+      "bytes": 7340,
+      "sha256": "cecab704617b48fba4ac1523e928e485c83be288669b1e823f6f4c7f781d8120"
     },
     "results/smoke/checkpoints/stage3_q1c.done.json": {
-      "bytes": 339,
-      "sha256": "6d13fb5305962b49c6790701a9eb070daa4e69c8f7e2cc4818fd17ec60e584a8"
+      "bytes": 491,
+      "sha256": "e46a8e5b883f03cad4249792b9c7a6140fe93a3e061a8e1e624f289f4ffc0b48"
     },
     "results/smoke/q2a_dark_sites_all_contrasts.csv": {
       "bytes": 238252,
       "sha256": "1c57bc68a41d530da399729a7d36e95fb7432714c205efaa82cb005f3066f1e7"
     },
     "results/smoke/q2b_dark_kinome_ksea.csv": {
-      "bytes": 2594460,
-      "sha256": "4c1dcba47e520080e8e43fe60d8b7a47101c37a4e0cfeef097f007f4d19d59a0"
+      "bytes": 3204301,
+      "sha256": "9b7976a188ae34e50dcb30325336b35cd99a811b120d30e0da6a323ebee6775a"
     },
     "results/smoke/q2b_m1_vs_q1c_concordance.csv": {
       "bytes": 566,
@@ -127,13 +131,21 @@
       "bytes": 48195,
       "sha256": "686e69d3f17c779ff32e558218f8d993148d9c043710523da8d9c99ad0952182"
     },
+    "results/smoke/q2c_bootstrap_summary.json": {
+      "bytes": 1110,
+      "sha256": "a2b5aca1eaed4396046f7fc90ab2bd1a3a91a45849945f4cc90eecebd2143ac0"
+    },
     "results/smoke/q2c_confounder_sensitivity.csv": {
       "bytes": 846,
       "sha256": "47edd793b5a88b75401970a9e658672eea957f83e3705920f75207d23b6f84bf"
     },
+    "results/smoke/q2c_confounder_kinase_z_by_arm.csv": {
+      "bytes": 30548,
+      "sha256": "e6e47c5dfbd146ab405b7b449fb8e89074b50f36d01870eb9ec6fc06516d7cd8"
+    },
     "results/smoke/checkpoints/stage4_q2.done.json": {
-      "bytes": 520,
-      "sha256": "1c623eee04a14dce9e2349f77341dcd692cb8be9791b5b6970f05badcc8889ff"
+      "bytes": 608,
+      "sha256": "3225977238e6d4cc8e0d950bd73b26affbdfbdc784b120d0ea9e99d3a3dd6c13"
     },
     "results/smoke/q3a_cellline_intersection_counts.csv": {
       "bytes": 699,
@@ -148,24 +160,24 @@
       "sha256": "d4deb64fd12ccc0769a81dc91b9b41e3f72792cc411a516d41551d615f9ac126"
     },
     "results/smoke/checkpoints/stage5_q3a.done.json": {
-      "bytes": 278,
-      "sha256": "04fcb7f03c568596f5833aa7d2d97811eadfeff5a5a69de92c242582d9e09ab2"
+      "bytes": 280,
+      "sha256": "ba7ee272756271cb9ede282fe69f26e5eeea1527e9c04fc1e74331d820e121a6"
     },
     "results/smoke/q3b_inhibitor_shortlist.csv": {
-      "bytes": 12865,
-      "sha256": "b36e181f611b74982e958713d805634497941c9389f6f0022b42cf5bf0baa0f2"
+      "bytes": 12392,
+      "sha256": "d4ee6ac4ea848f6ceb30f2e29ffbd06d1009ce55bf2f3dcbf91542ae3cbcec01"
     },
     "results/smoke/q3b_selectivity_audit.csv": {
-      "bytes": 5859,
-      "sha256": "bd630132f5a204ff7bb009088519534162d95d898a5143afd47126389aa408de"
+      "bytes": 5386,
+      "sha256": "c650a454cb774c8b3917e5932ae554bd04ec71fc35fd28e50e64ee2fa351b774"
     },
     "results/smoke/q3b_excluded_compounds_log.csv": {
       "bytes": 64,
       "sha256": "acfb4f8b88e7d5844801842b4d3fb134875775aa7f0287c79331b2cd3d2cae8c"
     },
     "results/smoke/checkpoints/stage6_q3b.done.json": {
-      "bytes": 392,
-      "sha256": "0bcaf9677458edcfb048b76e580a2d4e4f074bd643f9d4839046c0a03e1533f4"
+      "bytes": 486,
+      "sha256": "64fddc6ecd64c4be3249839be2b2bc690767665e2c98b87cac83b6abb369432b"
     }
   }
 }

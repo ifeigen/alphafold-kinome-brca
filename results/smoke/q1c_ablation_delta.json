@@ -1,5 +1,5 @@
 {
-  "stratum2a_bipartite_M2_base_micro_auprc": 0.355231046715993,
-  "stratum2a_bipartite_M2_plus_johnson_micro_auprc": 0.3400434441379525,
-  "delta_micro_auprc_adding_johnson": -0.015187602578040471
+  "stratum2a_bipartite_M2_base_micro_auprc": 0.37421096615779675,
+  "stratum2a_bipartite_M2_plus_johnson_micro_auprc": 0.3226716957220586,
+  "delta_micro_auprc_adding_johnson": -0.05153927043573814
 }

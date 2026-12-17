@@ -2,13 +2,17 @@
   "stage": "stage3_q1c",
   "mode": "smoke",
   "seed": 20261213,
-  "elapsed_sec": 32.815,
-  "peak_rss_mb": 839.75,
-  "timestamp_utc": "2026-12-14T18:43:43.951332+00:00",
+  "elapsed_sec": 31.55,
+  "peak_rss_mb": 850.01,
+  "timestamp_utc": "2026-12-14T19:57:27.436974+00:00",
   "summary": {
     "selected_q1c_model": "M2_l2_logit",
+    "q1c_deployment_recommendation": "M1_expr_gated_afk",
+    "q1c_passed_gate": false,
     "low_count_fallback_active": true,
     "hub_fingerprinting_detected": true,
-    "n_pos_stratum2a": 60
+    "n_sites_stratum2a": 30,
+    "n_pos_stratum2a": 60,
+    "n_pairs_masked_stratum2a": 30
   }
 }

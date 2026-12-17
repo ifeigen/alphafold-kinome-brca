@@ -2,9 +2,9 @@
   "stage": "stage0_harmonize",
   "mode": "smoke",
   "seed": 20261213,
-  "elapsed_sec": 7.96,
-  "peak_rss_mb": 825.94,
-  "timestamp_utc": "2026-12-14T18:42:36.971639+00:00",
+  "elapsed_sec": 7.593,
+  "peak_rss_mb": 806.19,
+  "timestamp_utc": "2026-12-14T19:56:30.538966+00:00",
   "summary": {
     "n_cptac_tumors": 122,
     "site_attrition": {
@@ -33,6 +33,7 @@
     },
     "duplicate_uniprot_sites_collapsed": 55,
     "afk_checksums_loaded": 36,
+    "benchmarkin_extra_sites_unioned": 0,
     "afk_rows_streamed": 100,
     "afk_matrix_shape": [
       100,
@@ -42,7 +43,7 @@
       "raw_hm_st_rows": 22223,
       "mouse_st_rows": 3846,
       "family_rows_expanded": 2158,
-      "unmapped_kinase_rows": 16,
+      "unmapped_kinase_rows": 14,
       "expanded_exclusion_rows": 31643
     },
     "sugi_stats": {
