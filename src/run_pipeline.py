@@ -253,7 +253,7 @@ def _compute_subtype_kinase_expression_masks(
 ADJUSTED_Q3A_MODEL_ARMS: frozenset[str] = frozenset(
     {
         "Model1a_growth_avana",
-        "Model1b_growth_z_multilib",
+        "Model1b_growth_multilib_z",
         "Model2_basal_media",
         "Model4_combined_growth_media",
         "Model4b_orthogonal_full_chronos_prolif",
