@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import math
+import time
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -40,9 +41,92 @@ from rdkit.Chem.MolStandardize import rdMolStandardize
 from src import CACHE_DIR, PROCESSED_DIR
 
 CHEMBL_API_BASE = "https://www.ebi.ac.uk/chembl/api/data"
+_HTTP_SESSION = requests.Session()
 ALLOWED_ORGANIC_ELEMENTS: frozenset[str] = frozenset({"C", "H", "N", "O", "S", "P", "F", "Cl", "Br", "I"})
 VALID_BIOACTIVITY_TYPES: frozenset[str] = frozenset({"Ki", "IC50", "Kd"})
 VALID_POTENT_RELATIONS: frozenset[str] = frozenset({"=", "<", "<="})
+
+# Deterministic kinase-inhibitor MOA tokens (Broad Hub) & WHO INN kinase-inhibitor stems (HB-V3-1)
+_KINASE_MOA_TOKENS: tuple[str, ...] = (
+    "kinase",
+    "cdk",
+    "akt",
+    "mtor",
+    "pi3k",
+    "raf",
+    "mek",
+    "erk",
+    "mapk",
+    "jak",
+    "flt3",
+    "egfr",
+    "her2",
+    "erbb",
+    "vegfr",
+    "fgfr",
+    "pdgfr",
+    "alk",
+    "src",
+    "abl",
+    "btk",
+    "syk",
+    "chk",
+    "chek",
+    "plk",
+    "aurora",
+    "pkc",
+    "pka",
+    "pkg",
+    "rock",
+    "rho associated",
+    "ikb",
+    "ikk",
+    "tbk",
+    "dyrk",
+    "clk",
+    "nek",
+    "pim",
+    "wee1",
+    "atr",
+    "atm",
+    "dna-pk",
+    "csnk",
+    "ck1",
+    "ck2",
+    "gsk",
+    "ampk",
+    "ulk",
+    "lrrk",
+    "ret ",
+    "kit ",
+    "met ",
+    "ros1",
+    "trk",
+    "tyk",
+    "fak",
+    "bcr-abl",
+    "ephrin",
+)
+_KINASE_INN_STEMS: tuple[str, ...] = (
+    "tinib",
+    "ciclib",
+    "sertib",
+    "rafenib",
+    "mapimod",
+    "sudil",
+    "lisib",
+)
+# Pan-assay reactive BRENK motifs (always demoted regardless of MOA; catches curcumin beta-diketone/polyene)
+_PAN_ASSAY_BRENK_MOTIFS: frozenset[str] = frozenset(
+    {
+        "beta-keto/anhydride",
+        "polyene",
+        "acyclic_C=C-O",
+        "catechol",
+        "quinone",
+        "rhodanine",
+    }
+)
 
 CLINICAL_POSITIVE_CONTROLS: tuple[str, ...] = (
     "lapatinib",
@@ -80,8 +164,39 @@ def _build_pains_catalog() -> FilterCatalog.FilterCatalog:
     return FilterCatalog.FilterCatalog(params)
 
 
+def _build_brenk_catalog() -> FilterCatalog.FilterCatalog:
+    params = FilterCatalog.FilterCatalogParams()
+    params.AddCatalog(FilterCatalog.FilterCatalogParams.FilterCatalogs.BRENK)
+    return FilterCatalog.FilterCatalog(params)
+
+
 _PAINS_CATALOG = _build_pains_catalog()
+_BRENK_CATALOG = _build_brenk_catalog()
 _LARGEST_FRAG = rdMolStandardize.LargestFragmentChooser()
+
+
+def _http_get_json_with_retry(
+    url: str,
+    params: dict[str, Any],
+    timeout: int = 60,
+    max_retries: int = 4,
+) -> dict[str, Any]:
+    """Resilient HTTP GET with exponential backoff for EBI ChEMBL / UniProt endpoints."""
+    last_err: Exception | None = None
+    for attempt in range(max_retries):
+        try:
+            resp = _HTTP_SESSION.get(url, params=params, timeout=timeout)
+            if resp.status_code in (429, 500, 502, 503, 504):
+                raise requests.HTTPError(f"HTTP {resp.status_code}", response=resp)
+            resp.raise_for_status()
+            return resp.json()
+        except (requests.Timeout, requests.ConnectionError, requests.HTTPError) as exc:
+            last_err = exc
+            if attempt + 1 < max_retries:
+                time.sleep(min(2.0 ** attempt, 10.0))
+                continue
+            raise
+    raise RuntimeError(f"HTTP GET failed after {max_retries} retries: {url}") from last_err
 
 
 def _chembl_get_json_cached(
@@ -89,7 +204,7 @@ def _chembl_get_json_cached(
     params: dict[str, Any],
     cache_file: Path,
     allow_network: bool = True,
-    timeout: int = 30,
+    timeout: int = 60,
 ) -> dict[str, Any]:
     """Disk-cached GET helper for the public ChEMBL REST API."""
     if cache_file.exists():
@@ -97,9 +212,7 @@ def _chembl_get_json_cached(
     if not allow_network:
         return {}
     url = f"{CHEMBL_API_BASE}/{endpoint}"
-    resp = requests.get(url, params=params, timeout=timeout)
-    resp.raise_for_status()
-    payload = resp.json()
+    payload = _http_get_json_with_retry(url, params=params, timeout=timeout)
     cache_file.parent.mkdir(parents=True, exist_ok=True)
     cache_file.write_text(json.dumps(payload), encoding="utf-8")
     return payload
@@ -166,7 +279,7 @@ def fetch_chembl_activities_for_target(
         limit = 1000
         page_i = 0
         while max_pages is None or page_i < max_pages:
-            resp = requests.get(
+            payload = _http_get_json_with_retry(
                 f"{CHEMBL_API_BASE}/activity.json",
                 params={
                     "target_chembl_id": target_chembl_id,
@@ -176,10 +289,8 @@ def fetch_chembl_activities_for_target(
                     "limit": limit,
                     "offset": offset,
                 },
-                timeout=30,
+                timeout=60,
             )
-            resp.raise_for_status()
-            payload = resp.json()
             batch = payload.get("activities", [])
             raw_acts.extend(batch)
             page_i += 1
@@ -296,7 +407,7 @@ def fetch_chembl_molecule_kinome_offtargets(
             offset = 0
             limit = 1000
             while True:
-                resp = requests.get(
+                payload = _http_get_json_with_retry(
                     f"{CHEMBL_API_BASE}/activity.json",
                     params={
                         "molecule_chembl_id": mid,
@@ -307,10 +418,8 @@ def fetch_chembl_molecule_kinome_offtargets(
                         "limit": limit,
                         "offset": offset,
                     },
-                    timeout=30,
+                    timeout=60,
                 )
-                resp.raise_for_status()
-                payload = resp.json()
                 batch = payload.get("activities", [])
                 raw_acts.extend(batch)
                 if not payload.get("page_meta", {}).get("next") or len(batch) < limit:
@@ -415,6 +524,13 @@ def filter_potent_chembl_activities(
         if not mol_id:
             continue
 
+        assay_type = _clean_opt_str(a.get("assay_type"))
+        assay_type_u = assay_type.upper() if assay_type else None
+        assay_id = _clean_opt_str(a.get("assay_chembl_id"))
+        doc_id = _clean_opt_str(a.get("document_chembl_id"))
+        assay_desc = _clean_opt_str(a.get("assay_description"))
+        is_unk_origin = bool(assay_desc and "unknown origin" in assay_desc.lower())
+
         cleaned.append(
             {
                 "molecule_chembl_id": mol_id,
@@ -425,6 +541,11 @@ def filter_potent_chembl_activities(
                 "pchembl_value": pchembl_val,
                 "effective_pchembl": float(eff_pchembl),
                 "is_left_censored": bool(is_left),
+                "assay_type": assay_type_u,
+                "assay_chembl_id": assay_id,
+                "document_chembl_id": doc_id,
+                "assay_description": assay_desc,
+                "is_unknown_origin_assay": is_unk_origin,
             }
         )
     return cleaned
@@ -456,13 +577,12 @@ def fetch_chembl_molecules_batch(
     if missing and allow_network:
         for start in range(0, len(missing), 40):
             chunk = missing[start : start + 40]
-            resp = requests.get(
+            payload = _http_get_json_with_retry(
                 f"{CHEMBL_API_BASE}/molecule.json",
                 params={"molecule_chembl_id__in": ",".join(chunk), "limit": 100},
-                timeout=30,
+                timeout=60,
             )
-            resp.raise_for_status()
-            for m in resp.json().get("molecules", []):
+            for m in payload.get("molecules", []):
                 mid = str(m.get("molecule_chembl_id") or "").strip()
                 if not mid:
                     continue
@@ -558,6 +678,7 @@ def screen_compound_rdkit_and_route(
         "hba": np.nan,
         "lipinski_violations": np.nan,
         "pains_alert_name": None,
+        "brenk_alerts": None,
     }
 
     # Route / topical-only screen
@@ -600,12 +721,17 @@ def screen_compound_rdkit_and_route(
     if "C" not in atoms or disallowed:
         reasons.append(f"non_organic_elements:{','.join(disallowed) if disallowed else 'no_carbon'}")
 
-    # RDKit PAINS structural alert check
+    # RDKit PAINS structural alert check (hard exclusion)
     pains_entry = _PAINS_CATALOG.GetFirstMatch(parent)
     if pains_entry is not None:
         pname = pains_entry.GetDescription()
         desc["pains_alert_name"] = pname
         reasons.append(f"rdkit_pains_alert:{pname}")
+
+    # Gate V3 HB-V3-1: RDKit BRENK structural alert audit (persisted & used in clinical_caveat_flag)
+    brenk_matches = sorted({entry.GetDescription() for entry in _BRENK_CATALOG.GetMatches(parent)})
+    if brenk_matches:
+        desc["brenk_alerts"] = ";".join(brenk_matches)
 
     # Physicochemical descriptors on parent fragment
     mw = float(Descriptors.MolWt(parent))
@@ -671,6 +797,72 @@ def compute_chembl_10x_kinome_selectivity(
     }
 
 
+def classify_moa_and_clinical_caveats(
+    pref_name: str | None,
+    broad_moa: str | None,
+    assay_type: str | None,
+    n_distinct_docs: int,
+    is_unknown_origin_assay: bool,
+    brenk_alerts: str | None,
+) -> tuple[str, str | None, bool]:
+    """
+    Gate V3 HB-V3-1: Deterministic clinical provenance & chemical-caveat classifier separating
+    verified direct kinase inhibitors from single-doc / unknown-origin / functional-only /
+    BRENK-reactive / non-kinase-MOA ChEMBL outliers (`OLAPARIB`->CDK6, `EBASTINE`->PRKAA2,
+    `DEXAMETHASONE`->IKBKB/CHUK, `CURCUMIN`->DYRK2).
+
+    Returns `(moa_class, clinical_caveat_flag, is_demoted_caveat)`.
+    """
+    moa_l = (broad_moa or "").strip().lower()
+    pname_l = (pref_name or "").strip().lower()
+
+    if moa_l:
+        if any(tok in moa_l for tok in _KINASE_MOA_TOKENS):
+            moa_class = "kinase_moa"
+        else:
+            moa_class = "non_kinase_moa"
+    elif pname_l and any(pname_l.endswith(stem) for stem in _KINASE_INN_STEMS):
+        moa_class = "kinase_inn_stem"
+    else:
+        moa_class = "unannotated"
+
+    caveats: list[str] = []
+    demote = False
+
+    if assay_type is not None and assay_type.upper() != "B":
+        caveats.append("non_binding_assay_only")
+        demote = True
+
+    if is_unknown_origin_assay:
+        caveats.append("unknown_origin_assay")
+        # ChEMBL boilerplate appends "(unknown origin)" when recombinant enzyme host is omitted
+        # even for verified direct kinase inhibitors (e.g., TRILACICLIB/DALPICICLIB/DINACICLIB);
+        # demote unknown-origin assays whenever the compound lacks verified kinase MOA/INN identity.
+        if moa_class not in ("kinase_moa", "kinase_inn_stem"):
+            demote = True
+
+    if moa_class == "non_kinase_moa":
+        caveats.append("non_kinase_broad_moa")
+        demote = True
+
+    if brenk_alerts:
+        caveats.append("brenk_alert")
+        alert_set = {x.strip() for x in brenk_alerts.split(";") if x.strip()}
+        # Pan-assay reactive motifs (e.g., curcumin beta-keto/anhydride, polyene, acyclic_C=C-O)
+        # OR any BRENK alert on a non-kinase/unannotated compound trigger demotion;
+        # curated kinase inhibitors (e.g., DINACICLIB N-oxide, covalent EGFR inhibitors) stay tagged but verified.
+        if (alert_set & _PAN_ASSAY_BRENK_MOTIFS) or moa_class not in ("kinase_moa", "kinase_inn_stem"):
+            demote = True
+
+    if n_distinct_docs == 1:
+        caveats.append("single_doc_evidence")
+        if moa_class not in ("kinase_moa", "kinase_inn_stem"):
+            demote = True
+
+    flag_str = ";".join(caveats) if caveats else None
+    return moa_class, flag_str, bool(demote)
+
+
 def assemble_q3b_druggability_tables(
     activities: Sequence[dict[str, Any]],
     molecules_by_id: dict[str, dict[str, Any]],
@@ -682,11 +874,16 @@ def assemble_q3b_druggability_tables(
     out_reference_controls_csv: Path | None = None,
 ) -> dict[str, pl.DataFrame]:
     """
-    Build clean Q3b druggability tables enforcing ALL Blocker 9 & Gate V2 HB-5A contracts:
+    Build clean Q3b druggability tables enforcing ALL Blocker 9, Gate V2 HB-5A, and Gate V3 HB-V3-1 contracts:
       - ChEMBL (`max_phase`, `first_approval`, `InChIKey`) is PRIMARY; Broad `20200324`
         is strictly left-joined as secondary MOA/indication metadata.
-      - Aggregates per `(molecule_chembl_id, target_chembl_id)` preserving best potency
-        and tagging `is_left_censored` cleanly.
+      - Aggregates per `(molecule_chembl_id, target_chembl_id)` preferring direct binding
+        (`assay_type == 'B'`) over functional (`'F'`) assays, counting `n_distinct_docs`
+        & `n_distinct_binding_docs`, and persisting `assay_type`, `assay_chembl_id`,
+        `document_chembl_id`, `is_unknown_origin_assay`, and RDKit `brenk_alerts`.
+      - Computes deterministic `moa_class`, `clinical_caveat_flag`, and `is_demoted_caveat`
+        so single-doc / unknown-origin / functional-only / BRENK-reactive / non-kinase-MOA
+        outliers CANNOT outrank verified direct kinase inhibitors.
       - Runs deterministic RDKit + route/vet/inorganic/PAINS screening, logging every
         exclusion into `excluded_compounds_log`.
       - When `audited_molecule_ids` is provided, stamps unqueried molecules
@@ -701,19 +898,34 @@ def assemble_q3b_druggability_tables(
     ctrl_names = {c.strip().lower() for c in reference_controls}
     kinome_pool = activities if all_kinome_activities is None else all_kinome_activities
 
-    # Aggregate best (lowest nM) potency per (molecule_chembl_id, target_chembl_id)
-    best_by_pair: dict[tuple[str, str], dict[str, Any]] = {}
+    # Group all potent activities per (molecule_chembl_id, target_chembl_id) to track provenance & prefer assay_type == 'B'
+    acts_by_pair: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for a in activities:
         key = (a["molecule_chembl_id"], a["target_chembl_id"])
-        cur = best_by_pair.get(key)
-        if cur is None or a["standard_value_nm"] < cur["standard_value_nm"]:
-            best_by_pair[key] = a
+        acts_by_pair.setdefault(key, []).append(a)
+
+    best_by_pair: dict[tuple[str, str], tuple[dict[str, Any], int, int, bool]] = {}
+    for key, pair_acts in acts_by_pair.items():
+        all_docs = {str(x["document_chembl_id"]) for x in pair_acts if x.get("document_chembl_id")}
+        b_acts = [x for x in pair_acts if str(x.get("assay_type") or "").upper() == "B"]
+        b_docs = {str(x["document_chembl_id"]) for x in b_acts if x.get("document_chembl_id")}
+
+        # Prefer direct biochemical/binding (`assay_type == 'B'`) pool whenever present;
+        # within pool prefer non-unknown-origin assays, then lowest potency nM!
+        pool = b_acts if b_acts else pair_acts
+        known_origin_pool = [x for x in pool if not bool(x.get("is_unknown_origin_assay", False))]
+        rep_pool = known_origin_pool if known_origin_pool else pool
+        best_act = min(rep_pool, key=lambda x: (float(x["standard_value_nm"]), str(x.get("assay_chembl_id") or "")))
+        is_unk = bool(best_act.get("is_unknown_origin_assay", False)) or (
+            all(bool(x.get("is_unknown_origin_assay", False)) for x in pool)
+        )
+        best_by_pair[key] = (best_act, len(all_docs), len(b_docs), is_unk)
 
     clean_rows: list[dict[str, Any]] = []
     ctrl_rows: list[dict[str, Any]] = []
     excl_rows: list[dict[str, Any]] = []
 
-    for (mid, tid), act in sorted(best_by_pair.items()):
+    for (mid, tid), (act, n_docs, n_b_docs, is_unk_origin) in sorted(best_by_pair.items()):
         mol = molecules_by_id.get(mid)
         if mol is None:
             excl_rows.append(
@@ -763,6 +975,17 @@ def assemble_q3b_druggability_tables(
             ratio_val = None
             tier_val = "not_audited"
 
+        assay_type_val = _clean_opt_str(act.get("assay_type"))
+        assay_type_u = assay_type_val.upper() if assay_type_val else None
+        moa_class, caveat_flag, is_demoted = classify_moa_and_clinical_caveats(
+            pref_name=pname or None,
+            broad_moa=broad.get("broad_moa"),
+            assay_type=assay_type_u,
+            n_distinct_docs=n_docs,
+            is_unknown_origin_assay=is_unk_origin,
+            brenk_alerts=desc.get("brenk_alerts"),
+        )
+
         is_ctrl = pname_l in ctrl_names or str(broad.get("broad_pert_iname") or "").strip().lower() in ctrl_names
         rec = {
             "kinase_name": target_to_kinase_name.get(tid, tid),
@@ -778,6 +1001,16 @@ def assemble_q3b_druggability_tables(
             "best_potency_nm": float(act["standard_value_nm"]),
             "effective_pchembl": float(act["effective_pchembl"]),
             "is_left_censored": bool(act["is_left_censored"]),
+            "assay_type": assay_type_u,
+            "assay_chembl_id": _clean_opt_str(act.get("assay_chembl_id")),
+            "document_chembl_id": _clean_opt_str(act.get("document_chembl_id")),
+            "n_distinct_docs": int(n_docs),
+            "n_distinct_binding_docs": int(n_b_docs),
+            "is_unknown_origin_assay": bool(is_unk_origin),
+            "brenk_alerts": desc.get("brenk_alerts"),
+            "moa_class": moa_class,
+            "clinical_caveat_flag": caveat_flag,
+            "is_demoted_caveat": bool(is_demoted),
             "selectivity_audited": bool(is_audited),
             "n_offtarget_kinases_within_10x": n_off_val,
             "selectivity_ratio_10x": ratio_val,
@@ -810,6 +1043,16 @@ def assemble_q3b_druggability_tables(
         "best_potency_nm": pl.Float64,
         "effective_pchembl": pl.Float64,
         "is_left_censored": pl.Boolean,
+        "assay_type": pl.Utf8,
+        "assay_chembl_id": pl.Utf8,
+        "document_chembl_id": pl.Utf8,
+        "n_distinct_docs": pl.Int32,
+        "n_distinct_binding_docs": pl.Int32,
+        "is_unknown_origin_assay": pl.Boolean,
+        "brenk_alerts": pl.Utf8,
+        "moa_class": pl.Utf8,
+        "clinical_caveat_flag": pl.Utf8,
+        "is_demoted_caveat": pl.Boolean,
         "selectivity_audited": pl.Boolean,
         "n_offtarget_kinases_within_10x": pl.Int32,
         "selectivity_ratio_10x": pl.Float64,
@@ -831,8 +1074,8 @@ def assemble_q3b_druggability_tables(
     }
 
     cand_df = pl.DataFrame(clean_rows, schema=main_schema).sort(
-        ["selectivity_audited", "chembl_max_phase", "selectivity_ratio_10x", "best_potency_nm"],
-        descending=[True, True, True, False],
+        ["is_demoted_caveat", "selectivity_audited", "chembl_max_phase", "selectivity_ratio_10x", "best_potency_nm"],
+        descending=[False, True, True, True, False],
         nulls_last=True,
     )
     ctrl_df = pl.DataFrame(ctrl_rows, schema=main_schema).sort("pref_name")

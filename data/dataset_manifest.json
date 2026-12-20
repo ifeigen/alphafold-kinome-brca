@@ -377,8 +377,11 @@
       "expected_bytes": 428678699,
       "expected_md5": "6edf7ade09b9b34199210b559d4745d3",
       "license": "CC BY 4.0",
-      "status": "pending_large_download",
-      "note": "Download via browser or `scripts/fetch_data.py --depmap --stream-depmap-breast` (max_time=3600s)."
+      "status": "verified",
+      "note": "Download via browser or `scripts/fetch_data.py --depmap --stream-depmap-breast` (max_time=3600s).",
+      "bytes": 428678699,
+      "md5": "6edf7ade09b9b34199210b559d4745d3",
+      "sha256": "3d8f3ec6dbf2db7ff834b79b508622ec0b226f3518003fe96ecf5a4fcf167e3b"
     },
     {
       "id": "depmap_24q4_omics_expression",
@@ -389,8 +392,35 @@
       "expected_bytes": 506628654,
       "expected_md5": "71794802b750ce77c422dad0720a40af",
       "license": "CC BY 4.0",
-      "status": "pending_large_download",
-      "note": "Download via browser or `scripts/fetch_data.py --depmap --stream-depmap-breast` (max_time=3600s)."
+      "status": "verified",
+      "note": "Download via browser or `scripts/fetch_data.py --depmap --stream-depmap-breast` (max_time=3600s).",
+      "bytes": 506628654,
+      "md5": "71794802b750ce77c422dad0720a40af",
+      "sha256": "2a71dc94110efcc0221eae821bb93a9f03b54bea16f005818911a09d33383d56"
+    },
+    {
+      "id": "depmap_24q4_breast_chronos_parquet",
+      "local_path": "data/processed/depmap24q4_breast_chronos.parquet",
+      "url": "derived_from_depmap_24q4_raw_csv",
+      "license": "CC BY 4.0 (DepMap 24Q4 Public)",
+      "status": "verified",
+      "bytes": 9388743,
+      "md5": "ff38a334588a364916c216835fed9d74",
+      "sha256": "3b7399af0777fee9a7c51d252d8adbc7c5c042100cf6b315d4eb93f14288f7d8",
+      "verified_utc": "2026-12-20T22:05:12.670456+00:00",
+      "notes": "Streamed breast-only Float32 Chronos Parquet derived from depmap_24q4_crispr_gene_effect"
+    },
+    {
+      "id": "depmap_24q4_breast_expression_parquet",
+      "local_path": "data/processed/depmap24q4_breast_expression_tpm_logp1.parquet",
+      "url": "derived_from_depmap_24q4_raw_csv",
+      "license": "CC BY 4.0 (DepMap 24Q4 Public)",
+      "status": "verified",
+      "bytes": 10511935,
+      "md5": "15caf31efb55ce692a7bb22253deecbc",
+      "sha256": "f605efb7065534a5c23ecdaa94fd5580cefe04624983cd9191dadeaa6c7aec0d",
+      "verified_utc": "2026-12-20T22:05:12.670456+00:00",
+      "notes": "Streamed breast-only Float32 OmicsExpression Parquet derived from depmap_24q4_omics_expression"
     }
   ]
 }

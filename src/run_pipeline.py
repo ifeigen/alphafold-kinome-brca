@@ -320,6 +320,201 @@ def select_surviving_q3b_kinases(
     return [(acc, acc_to_name[acc]) for acc in surv_accs[:max_kinases]]
 
 
+def _execute_stage6_q3b(
+    res_dir: Path,
+    mode: str,
+    ksea_all_df: pl.DataFrame,
+    q3a_all_df: pl.DataFrame,
+    afk_meta_df: pl.DataFrame,
+    kinase_accs: Sequence[str],
+    allow_network: bool = True,
+) -> tuple[dict[str, Any], list[Path], float]:
+    """
+    Shared Stage 6 (Q3b) executor used by both full `run_pipeline` and surgical `run_stage6_only`.
+    Writes ONLY `q3b_inhibitor_shortlist.csv`, `q3b_selectivity_audit.csv`, and
+    `q3b_excluded_compounds_log.csv` (plus `data/processed/reference_controls.csv`).
+    """
+    t6 = time.perf_counter()
+    p_q3b_short = res_dir / "q3b_inhibitor_shortlist.csv"
+    p_q3b_sel = res_dir / "q3b_selectivity_audit.csv"
+    p_q3b_excl = res_dir / "q3b_excluded_compounds_log.csv"
+
+    broad_drugs = RAW_DIR / "broad_hub/repurposing_drugs_20200324.txt"
+    broad_samples = RAW_DIR / "broad_hub/repurposing_samples_20200324.txt"
+    ref_ctrl_df = build_reference_controls_csv(
+        broad_drugs,
+        broad_samples,
+        out_csv=PROCESSED_DIR / "reference_controls.csv",
+        allow_network=allow_network,
+    )
+    broad_lookups = load_broad_hub_secondary_metadata(broad_drugs, broad_samples)
+
+    if mode == "smoke":
+        query_kinases = [("P31749", "AKT1")]
+    else:
+        # Gate V2 HB-5G: Adjusted-only arms + reverse-mapped DepMap aliases (`GRK2 -> ADRBK1`, etc.)!
+        query_kinases = select_surviving_q3b_kinases(ksea_all_df, q3a_all_df, afk_meta_df, max_kinases=25)
+
+    all_acts: list[dict[str, Any]] = []
+    tid_to_name: dict[str, str] = {}
+    for acc, kname in query_kinases:
+        tid = fetch_chembl_target_for_uniprot(acc, allow_network=allow_network)
+        if tid:
+            tid_to_name[tid] = kname
+            acts = fetch_chembl_activities_for_target(
+                tid,
+                max_nm=1000.0,
+                max_pages=1 if mode == "smoke" else None,
+                allow_network=allow_network,
+            )
+            all_acts.extend(acts[:80] if mode == "smoke" else acts)
+
+    mol_ids = sorted({a["molecule_chembl_id"] for a in all_acts})
+    mols_map = fetch_chembl_molecules_batch(mol_ids, allow_network=allow_network)
+
+    # Gate V2 HB-5A & W-NEW-1: Pre-filter RDKit/route/PAINS clean candidates BEFORE choosing sel_mol_ids,
+    # resolve exact human SINGLE PROTEIN kinome_target_ids, and stamp unqueried molecules as `not_audited`!
+    clean_mol_ids_by_potency, _ = prefilter_clean_molecule_ids(all_acts, mols_map, broad_lookups)
+    if mode == "smoke":
+        # Audit top-8 MOST POTENT clean molecules (guarantees STAUROSPORINE is audited cleanly!)
+        sel_mol_ids = clean_mol_ids_by_potency[:8]
+    else:
+        clinical_mids = [
+            m for m in clean_mol_ids_by_potency if float((mols_map.get(m) or {}).get("max_phase") or 0.0) >= 1.0
+        ]
+        top_potent = clean_mol_ids_by_potency[:150]
+        sel_mol_ids = sorted(set(clinical_mids) | set(top_potent))
+
+    kinome_target_ids = fetch_chembl_human_kinome_target_ids(
+        afk_accessions=kinase_accs, allow_network=allow_network
+    )
+    offtarget_pool = fetch_chembl_molecule_kinome_offtargets(
+        sel_mol_ids,
+        max_nm=10000.0,
+        kinome_target_ids=kinome_target_ids if kinome_target_ids else None,
+        allow_network=allow_network,
+    )
+    kinome_activity_pool = list(all_acts) + list(offtarget_pool)
+
+    q3b_tables = assemble_q3b_druggability_tables(
+        activities=all_acts,
+        molecules_by_id=mols_map,
+        broad_lookups=broad_lookups,
+        target_to_kinase_name=tid_to_name,
+        all_kinome_activities=kinome_activity_pool,
+        audited_molecule_ids=set(sel_mol_ids),
+    )
+    cand_df = q3b_tables["candidate_compounds"]
+    sel_audit_df = cand_df.select(
+        [
+            "kinase_name",
+            "target_chembl_id",
+            "molecule_chembl_id",
+            "pref_name",
+            "chembl_max_phase",
+            "withdrawn_flag",
+            "best_potency_nm",
+            "is_left_censored",
+            "assay_type",
+            "n_distinct_docs",
+            "is_unknown_origin_assay",
+            "brenk_alerts",
+            "moa_class",
+            "clinical_caveat_flag",
+            "is_demoted_caveat",
+            "selectivity_audited",
+            "n_offtarget_kinases_within_10x",
+            "selectivity_ratio_10x",
+            "selectivity_tier",
+        ]
+    )
+    atomic_write_csv(p_q3b_short, cand_df)
+    atomic_write_csv(p_q3b_sel, sel_audit_df)
+    atomic_write_csv(p_q3b_excl, q3b_tables["excluded_compounds_log"])
+
+    clin_df = cand_df.filter(pl.col("chembl_max_phase") >= 1.0)
+    summary = {
+        "n_reference_controls_pinned": int(ref_ctrl_df.height),
+        "n_kinases_queried": len(query_kinases),
+        "n_kinome_single_protein_targets_cached": len(kinome_target_ids),
+        "n_potent_activities": len(all_acts),
+        "n_molecules_selectivity_audited": len(sel_mol_ids),
+        "n_offtarget_kinome_records_fetched": len(offtarget_pool),
+        "n_clean_candidates": int(cand_df.height),
+        "n_clinical_candidates": int(clin_df.height),
+        "n_clinical_verified_no_demote": int(clin_df.filter(~pl.col("is_demoted_caveat")).height),
+        "n_clinical_demoted_caveat": int(clin_df.filter(pl.col("is_demoted_caveat")).height),
+        "n_excluded_logged": int(q3b_tables["excluded_compounds_log"].height),
+    }
+    return summary, [p_q3b_short, p_q3b_sel, p_q3b_excl], time.perf_counter() - t6
+
+
+def run_stage6_only(
+    mode: str = "full",
+    out_dir: Path | None = None,
+    allow_network: bool = True,
+) -> dict[str, Any]:
+    """
+    Gate V3 HB-V3-1 surgical Stage 6-only re-run:
+    Recomputes ONLY Stage 6 (`Q3b`) locally from existing `q2b_dark_kinome_ksea.csv`,
+    `q3a_essentiality_ladder.csv`, `afk_predicted_kinase_metadata.csv`, and `broad_hub/`
+    (never requiring the 1.5 GB AFK CSV and never altering Stages 0–5 outputs).
+    Preserves all untouched Stage 0–5 SHA-256 hashes in `repro.json` verbatim while
+    updating ONLY Stage 6 outputs, `stage6_q3b.done.json`, and `dataset_manifest_sha256`.
+    """
+    res_dir = out_dir if out_dir is not None else (REPO_ROOT / ("results/smoke" if mode == "smoke" else "results"))
+    ckpt_path = res_dir / "checkpoints/stage6_q3b.done.json"
+    repro_path = res_dir / "repro.json"
+
+    ksea_all_df = pl.read_csv(res_dir / "q2b_dark_kinome_ksea.csv")
+    q3a_all_df = pl.read_csv(res_dir / "q3a_essentiality_ladder.csv")
+    kinase_accs, afk_meta_df = parse_afk_kinase_metadata(RAW_DIR / "afk/afk_predicted_kinase_metadata.csv")
+
+    s6_summary, s6_paths, dt6 = _execute_stage6_q3b(
+        res_dir=res_dir,
+        mode=mode,
+        ksea_all_df=ksea_all_df,
+        q3a_all_df=q3a_all_df,
+        afk_meta_df=afk_meta_df,
+        kinase_accs=kinase_accs,
+        allow_network=allow_network,
+    )
+    atomic_write_json(
+        ckpt_path,
+        {
+            "stage": "stage6_q3b",
+            "mode": mode,
+            "seed": SEED,
+            "elapsed_sec": round(dt6, 3),
+            "peak_rss_mb": round(_peak_rss_mb(), 2),
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "summary": s6_summary,
+        },
+    )
+
+    # Preserve existing repro.json verbatim for Stages 0-5; update ONLY Stage 6 & dataset_manifest_sha256
+    repro = json.loads(repro_path.read_text(encoding="utf-8")) if repro_path.exists() else {
+        "project": "alphafold-kinome-brca",
+        "mode": mode,
+        "seed": SEED,
+        "outputs": {},
+        "stage_timings_sec": {},
+    }
+    repro["stage6_refresh_git_head_sha"] = _git_head_sha()
+    repro["stage6_refresh_timestamp_utc"] = datetime.now(timezone.utc).isoformat()
+    repro["dataset_manifest_sha256"] = sha256_file(REPO_ROOT / "data/dataset_manifest.json")
+    repro.setdefault("stage_timings_sec", {})["stage6_q3b"] = round(dt6, 3)
+    outputs_map = repro.setdefault("outputs", {})
+    for p in list(s6_paths) + [ckpt_path]:
+        rel = str(p.relative_to(REPO_ROOT) if p.is_relative_to(REPO_ROOT) else p)
+        outputs_map[rel] = {
+            "bytes": p.stat().st_size,
+            "sha256": sha256_file(p),
+        }
+    atomic_write_json(repro_path, repro)
+    return repro
+
+
 def _build_truth_matrix_for_stratum(
     stratum_df: pl.DataFrame,
     site_keys: Sequence[tuple[str, int, str]],
@@ -1653,107 +1848,17 @@ def run_pipeline(
         stage_timings["stage6_q3b"] = _load_ckpt_elapsed("stage6_q3b")
         outputs_written.extend(s6_req + [_ckpt_path("stage6_q3b")])
     else:
-        t6 = time.perf_counter()
-        broad_drugs = RAW_DIR / "broad_hub/repurposing_drugs_20200324.txt"
-        broad_samples = RAW_DIR / "broad_hub/repurposing_samples_20200324.txt"
-        ref_ctrl_df = build_reference_controls_csv(
-            broad_drugs,
-            broad_samples,
-            out_csv=PROCESSED_DIR / "reference_controls.csv",
+        s6_summary, s6_paths, dt6 = _execute_stage6_q3b(
+            res_dir=res_dir,
+            mode=mode,
+            ksea_all_df=ksea_all_df,
+            q3a_all_df=q3a_all_df,
+            afk_meta_df=afk_meta_df,
+            kinase_accs=kinase_accs,
             allow_network=allow_network,
         )
-        broad_lookups = load_broad_hub_secondary_metadata(broad_drugs, broad_samples)
-
-        if mode == "smoke":
-            query_kinases = [("P31749", "AKT1")]
-        else:
-            # Gate V2 HB-5G: Adjusted-only arms + reverse-mapped DepMap aliases (`GRK2 -> ADRBK1`, etc.)!
-            query_kinases = select_surviving_q3b_kinases(ksea_all_df, q3a_all_df, afk_meta_df, max_kinases=25)
-
-        all_acts: list[dict[str, Any]] = []
-        tid_to_name: dict[str, str] = {}
-        for acc, kname in query_kinases:
-            tid = fetch_chembl_target_for_uniprot(acc, allow_network=allow_network)
-            if tid:
-                tid_to_name[tid] = kname
-                acts = fetch_chembl_activities_for_target(
-                    tid,
-                    max_nm=1000.0,
-                    max_pages=1 if mode == "smoke" else None,
-                    allow_network=allow_network,
-                )
-                all_acts.extend(acts[:80] if mode == "smoke" else acts)
-
-        mol_ids = sorted({a["molecule_chembl_id"] for a in all_acts})
-        mols_map = fetch_chembl_molecules_batch(mol_ids, allow_network=allow_network)
-
-        # Gate V2 HB-5A & W-NEW-1: Pre-filter RDKit/route/PAINS clean candidates BEFORE choosing sel_mol_ids,
-        # resolve exact human SINGLE PROTEIN kinome_target_ids, and stamp unqueried molecules as `not_audited`!
-        clean_mol_ids_by_potency, _ = prefilter_clean_molecule_ids(all_acts, mols_map, broad_lookups)
-        if mode == "smoke":
-            # Audit top-8 MOST POTENT clean molecules (guarantees STAUROSPORINE is audited cleanly!)
-            sel_mol_ids = clean_mol_ids_by_potency[:8]
-        else:
-            clinical_mids = [
-                m for m in clean_mol_ids_by_potency if float((mols_map.get(m) or {}).get("max_phase") or 0.0) >= 1.0
-            ]
-            top_potent = clean_mol_ids_by_potency[:150]
-            sel_mol_ids = sorted(set(clinical_mids) | set(top_potent))
-
-        kinome_target_ids = fetch_chembl_human_kinome_target_ids(
-            afk_accessions=kinase_accs, allow_network=allow_network
-        )
-        offtarget_pool = fetch_chembl_molecule_kinome_offtargets(
-            sel_mol_ids,
-            max_nm=10000.0,
-            kinome_target_ids=kinome_target_ids if kinome_target_ids else None,
-            allow_network=allow_network,
-        )
-        kinome_activity_pool = list(all_acts) + list(offtarget_pool)
-
-        q3b_tables = assemble_q3b_druggability_tables(
-            activities=all_acts,
-            molecules_by_id=mols_map,
-            broad_lookups=broad_lookups,
-            target_to_kinase_name=tid_to_name,
-            all_kinome_activities=kinome_activity_pool,
-            audited_molecule_ids=set(sel_mol_ids),
-        )
-        cand_df = q3b_tables["candidate_compounds"]
-        sel_audit_df = cand_df.select(
-            [
-                "kinase_name",
-                "target_chembl_id",
-                "molecule_chembl_id",
-                "pref_name",
-                "chembl_max_phase",
-                "withdrawn_flag",
-                "best_potency_nm",
-                "is_left_censored",
-                "selectivity_audited",
-                "n_offtarget_kinases_within_10x",
-                "selectivity_ratio_10x",
-                "selectivity_tier",
-            ]
-        )
-        atomic_write_csv(p_q3b_short, cand_df)
-        atomic_write_csv(p_q3b_sel, sel_audit_df)
-        atomic_write_csv(p_q3b_excl, q3b_tables["excluded_compounds_log"])
-        outputs_written.extend(s6_req)
-        _record_ckpt(
-            "stage6_q3b",
-            {
-                "n_reference_controls_pinned": int(ref_ctrl_df.height),
-                "n_kinases_queried": len(query_kinases),
-                "n_kinome_single_protein_targets_cached": len(kinome_target_ids),
-                "n_potent_activities": len(all_acts),
-                "n_molecules_selectivity_audited": len(sel_mol_ids),
-                "n_offtarget_kinome_records_fetched": len(offtarget_pool),
-                "n_clean_candidates": int(cand_df.height),
-                "n_excluded_logged": int(q3b_tables["excluded_compounds_log"].height),
-            },
-            time.perf_counter() - t6,
-        )
+        outputs_written.extend(s6_paths)
+        _record_ckpt("stage6_q3b", s6_summary, dt6)
 
     # =========================================================================
     # FINAL REPRODUCIBILITY MANIFEST (`repro.json`)
@@ -1794,7 +1899,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out-dir", type=Path, default=None)
     parser.add_argument("--offline", action="store_true", help="Disable network calls (cache-only)")
     parser.add_argument("--force", action="store_true", help="Ignore existing checkpoints and recompute all stages")
+    parser.add_argument(
+        "--stage6-only",
+        action="store_true",
+        help="Surgically recompute ONLY Stage 6 (Q3b) from existing Stage 4/5 outputs without touching Stages 0-5",
+    )
     args = parser.parse_args(argv)
+
+    if args.stage6_only:
+        repro = run_stage6_only(mode=args.mode, out_dir=args.out_dir, allow_network=not args.offline)
+        print(
+            f"[run_pipeline] --stage6-only mode={repro['mode']} COMPLETE in "
+            f"{repro['stage_timings_sec']['stage6_q3b']:.1f}s | outputs={len(repro['outputs'])}"
+        )
+        return 0
 
     repro = run_pipeline(mode=args.mode, out_dir=args.out_dir, allow_network=not args.offline, force=args.force)
     print(

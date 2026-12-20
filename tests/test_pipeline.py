@@ -102,9 +102,12 @@ def test_hb5b_wnew2_stage3_to_stage4_partial_resume_preserves_q1c_and_timings(tm
     assert stauro_rows[0]["selectivity_audited"] is True
     assert stauro_rows[0]["selectivity_tier"] == "promiscuous_gt_5_offtargets"
     assert int(stauro_rows[0]["n_offtarget_kinases_within_10x"]) > 100
-    aud_flags = sel_df["selectivity_audited"].to_list()
-    # Monotone True...True then False...False (audited strictly above not_audited!)
-    assert aud_flags == sorted(aud_flags, reverse=True)
+    # Monotone is_demoted_caveat (False before True) and within each partition audited strictly above not_audited!
+    dem_flags = sel_df["is_demoted_caveat"].to_list()
+    assert dem_flags == sorted(dem_flags)
+    for dem_val in (False, True):
+        sub_aud = sel_df.filter(pl.col("is_demoted_caveat") == dem_val)["selectivity_audited"].to_list()
+        assert sub_aud == sorted(sub_aud, reverse=True)
     not_aud = sel_df.filter(~pl.col("selectivity_audited"))
     assert not_aud.height > 0
     assert set(not_aud["selectivity_tier"].unique().to_list()) == {"not_audited"}

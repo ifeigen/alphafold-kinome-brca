@@ -258,3 +258,94 @@ def test_hb5a_wnew1_unaudited_not_stamped_selective_and_staurosporine_promiscuou
     sel_stauro = compute_chembl_10x_kinome_selectivity("CHEMBL388978", "CHEMBL4282", 5.0, stauro_acts)
     assert sel_stauro["n_offtarget_kinases_within_10x"] > 100
     assert sel_stauro["selectivity_tier"] == "promiscuous_gt_5_offtargets"
+
+
+def test_hb_v3_1_brenk_curcumin_and_clinical_caveat_demotion() -> None:
+    """
+    Gate V3 HB-V3-1 regression test:
+      1. RDKit `FilterCatalog.BRENK` catches CURCUMIN (`beta-keto/anhydride` + `Michael_acceptor_1`).
+      2. Provenance fields (`assay_type`, `assay_chembl_id`, `document_chembl_id`, `n_distinct_docs`,
+         `is_unknown_origin_assay`, `brenk_alerts`, `clinical_caveat_flag`) are persisted.
+      3. Direct binding (`assay_type == 'B'`) is preferred over functional (`'F'`) for the same pair.
+      4. Single-doc / unknown-origin / functional-only / BRENK-reactive / non-kinase-MOA outliers
+         (`OLAPARIB`, `EBASTINE`, `DEXAMETHASONE`, `CURCUMIN`) are flagged and demoted strictly
+         BELOW verified direct kinase inhibitors (`TRILACICLIB`, `DALPICICLIB`).
+    """
+    # 1. BRENK catches CURCUMIN (diketo ChEMBL canonical SMILES -> beta-keto/anhydride + Michael_acceptor_1)
+    curc_diketo = "COc1cc(/C=C/C(=O)CC(=O)/C=C/c2ccc(O)c(OC)c2)ccc1O"
+    ok_c, reasons_c, desc_c = screen_compound_rdkit_and_route(
+        {"pref_name": "CURCUMIN", "canonical_smiles": curc_diketo}
+    )
+    assert ok_c is True and reasons_c == []  # Passes PAINS, caught by BRENK!
+    assert desc_c["brenk_alerts"] is not None
+    assert "beta-keto/anhydride" in desc_c["brenk_alerts"]
+    assert "Michael_acceptor_1" in desc_c["brenk_alerts"]
+
+    clean_smi = "COc1ccc2ncnc(Nc3ccc(F)c(Cl)c3)c2c1"
+    raw_acts = [
+        # Outlier 1: OLAPARIB -> CDK6 (single-doc, PARP inhibitor non-kinase MOA, 2.3 nM)
+        {"molecule_chembl_id": "CHEMBL521686", "target_chembl_id": "CHEMBL2508", "standard_type": "IC50", "standard_units": "nM", "standard_value": "2.3", "standard_relation": "=", "pchembl_value": "8.64", "assay_type": "B", "assay_chembl_id": "CHEMBL_A1", "document_chembl_id": "CHEMBL_DOC1", "assay_description": "Inhibition of CDK6"},
+        # Outlier 2: EBASTINE -> PRKAA2 (single-doc, 'unknown origin', histamine antagonist, 26 nM)
+        {"molecule_chembl_id": "CHEMBL305660", "target_chembl_id": "CHEMBL2116", "standard_type": "Ki", "standard_units": "nM", "standard_value": "26.0", "standard_relation": "=", "pchembl_value": "7.59", "assay_type": "B", "assay_chembl_id": "CHEMBL_A2", "document_chembl_id": "CHEMBL_DOC2", "assay_description": "Binding affinity to AMPK (unknown origin) assessed as Ki"},
+        # Outlier 3: DEXAMETHASONE -> IKBKB (functional 'F' assay only, glucocorticoid agonist, 0.5 nM)
+        {"molecule_chembl_id": "CHEMBL384467", "target_chembl_id": "CHEMBL1991", "standard_type": "IC50", "standard_units": "nM", "standard_value": "0.5", "standard_relation": "=", "pchembl_value": "9.30", "assay_type": "F", "assay_chembl_id": "CHEMBL_A3", "document_chembl_id": "CHEMBL_DOC3", "assay_description": "Inhibition of IKKbeta signaling in cells"},
+        # Outlier 4: CURCUMIN -> DYRK2 (BRENK reactive + non-kinase MOA, 2.5 nM)
+        {"molecule_chembl_id": "CHEMBL140", "target_chembl_id": "CHEMBL4523", "standard_type": "IC50", "standard_units": "nM", "standard_value": "2.5", "standard_relation": "=", "pchembl_value": "8.60", "assay_type": "B", "assay_chembl_id": "CHEMBL_A4", "document_chembl_id": "CHEMBL_DOC4", "assay_description": "Inhibition of DYRK2"},
+        # Verified 1: TRILACICLIB -> CDK6 (2 binding docs + 1 lower-nM 'F' assay -> MUST pick 'B' 5.0 nM!)
+        {"molecule_chembl_id": "CHEMBL3894860", "target_chembl_id": "CHEMBL2508", "standard_type": "IC50", "standard_units": "nM", "standard_value": "1.0", "standard_relation": "=", "pchembl_value": "9.00", "assay_type": "F", "assay_chembl_id": "CHEMBL_A5F", "document_chembl_id": "CHEMBL_DOC5", "assay_description": "Cellular CDK6 functional assay"},
+        {"molecule_chembl_id": "CHEMBL3894860", "target_chembl_id": "CHEMBL2508", "standard_type": "IC50", "standard_units": "nM", "standard_value": "5.0", "standard_relation": "=", "pchembl_value": "8.30", "assay_type": "B", "assay_chembl_id": "CHEMBL_A5B1", "document_chembl_id": "CHEMBL_DOC6", "assay_description": "Biochemical CDK6 inhibition"},
+        {"molecule_chembl_id": "CHEMBL3894860", "target_chembl_id": "CHEMBL2508", "standard_type": "Ki", "standard_units": "nM", "standard_value": "8.0", "standard_relation": "=", "pchembl_value": "8.10", "assay_type": "B", "assay_chembl_id": "CHEMBL_A5B2", "document_chembl_id": "CHEMBL_DOC7", "assay_description": "Biochemical CDK6 Ki"},
+        # Verified 2: DALPICICLIB -> CDK6 (Phase 3, Broad unannotated but -ciclib INN stem, 'B' binding assay)
+        {"molecule_chembl_id": "CHEMBL4594292", "target_chembl_id": "CHEMBL2508", "standard_type": "IC50", "standard_units": "nM", "standard_value": "10.0", "standard_relation": "=", "pchembl_value": "8.00", "assay_type": "B", "assay_chembl_id": "CHEMBL_A6", "document_chembl_id": "CHEMBL_DOC8", "assay_description": "Inhibition of human CDK6"},
+    ]
+    cleaned = filter_potent_chembl_activities(raw_acts, max_nm=1000.0)
+    mols = {
+        "CHEMBL521686": {"molecule_chembl_id": "CHEMBL521686", "pref_name": "OLAPARIB", "max_phase": 4.0, "first_approval": 2014, "oral": True, "canonical_smiles": clean_smi, "standard_inchi_key": "FDLYAMZZIXQJXN-UHFFFAOYSA-N"},
+        "CHEMBL305660": {"molecule_chembl_id": "CHEMBL305660", "pref_name": "EBASTINE", "max_phase": 4.0, "first_approval": 1990, "oral": True, "canonical_smiles": clean_smi, "standard_inchi_key": "MJJALKDDGIKVBE-UHFFFAOYSA-N"},
+        "CHEMBL384467": {"molecule_chembl_id": "CHEMBL384467", "pref_name": "DEXAMETHASONE", "max_phase": 4.0, "first_approval": 1958, "oral": True, "canonical_smiles": clean_smi, "standard_inchi_key": "UREBDLICKHMUKA-CXSFZGCWSA-N"},
+        "CHEMBL140": {"molecule_chembl_id": "CHEMBL140", "pref_name": "CURCUMIN", "max_phase": 3.0, "first_approval": None, "oral": True, "canonical_smiles": curc_diketo, "standard_inchi_key": "VFLDPWHFBUODDF-FCXRPNKRSA-N"},
+        "CHEMBL3894860": {"molecule_chembl_id": "CHEMBL3894860", "pref_name": "TRILACICLIB", "max_phase": 4.0, "first_approval": 2021, "parenteral": True, "canonical_smiles": clean_smi, "standard_inchi_key": "PDGKZUKYLYXQOK-UHFFFAOYSA-N"},
+        "CHEMBL4594292": {"molecule_chembl_id": "CHEMBL4594292", "pref_name": "DALPICICLIB", "max_phase": 3.0, "first_approval": None, "oral": True, "canonical_smiles": clean_smi, "standard_inchi_key": "ZZZZZZZZZZZZZZ-YYYYYYYYYY-N"},
+    }
+    broad_by_name = {
+        "olaparib": {"broad_pert_iname": "olaparib", "broad_moa": "PARP inhibitor"},
+        "ebastine": {"broad_pert_iname": "ebastine", "broad_moa": "histamine receptor antagonist"},
+        "dexamethasone": {"broad_pert_iname": "dexamethasone", "broad_moa": "glucocorticoid receptor agonist"},
+        "curcumin": {"broad_pert_iname": "curcumin", "broad_moa": "cyclooxygenase inhibitor|NFkB pathway inhibitor"},
+        "trilaciclib": {"broad_pert_iname": "trilaciclib", "broad_moa": "CDK inhibitor"},
+    }
+    out = assemble_q3b_druggability_tables(
+        activities=cleaned,
+        molecules_by_id=mols,
+        broad_lookups=({}, {}, broad_by_name),
+        target_to_kinase_name={"CHEMBL2508": "CDK6", "CHEMBL2116": "PRKAA2", "CHEMBL1991": "IKBKB", "CHEMBL4523": "DYRK2"},
+        all_kinome_activities=cleaned,
+        audited_molecule_ids=set(mols.keys()),
+    )
+    cand = out["candidate_compounds"]
+    names_ordered = cand["pref_name"].to_list()
+    # Verified direct kinase inhibitors MUST occupy Ranks #1 and #2 strictly ABOVE all 4 outliers!
+    assert names_ordered[:2] == ["TRILACICLIB", "DALPICICLIB"]
+    assert set(names_ordered[2:]) == {"OLAPARIB", "EBASTINE", "DEXAMETHASONE", "CURCUMIN"}
+
+    by_name = {r["pref_name"]: r for r in cand.iter_rows(named=True)}
+    # TRILACICLIB prefers direct 'B' binding assay (5.0 nM, CHEMBL_A5B1) over 1.0 nM functional 'F' assay!
+    assert by_name["TRILACICLIB"]["assay_type"] == "B"
+    assert by_name["TRILACICLIB"]["best_potency_nm"] == 5.0
+    assert by_name["TRILACICLIB"]["n_distinct_docs"] == 3
+    assert by_name["TRILACICLIB"]["n_distinct_binding_docs"] == 2
+    assert by_name["TRILACICLIB"]["is_demoted_caveat"] is False
+    assert by_name["DALPICICLIB"]["moa_class"] == "kinase_inn_stem"
+    assert by_name["DALPICICLIB"]["is_demoted_caveat"] is False
+
+    # Outliers carry exact provenance flags and is_demoted_caveat=True
+    assert by_name["OLAPARIB"]["is_demoted_caveat"] is True
+    assert "non_kinase_broad_moa" in by_name["OLAPARIB"]["clinical_caveat_flag"]
+    assert "single_doc_evidence" in by_name["OLAPARIB"]["clinical_caveat_flag"]
+    assert by_name["EBASTINE"]["is_unknown_origin_assay"] is True
+    assert "unknown_origin_assay" in by_name["EBASTINE"]["clinical_caveat_flag"]
+    assert by_name["DEXAMETHASONE"]["assay_type"] == "F"
+    assert "non_binding_assay_only" in by_name["DEXAMETHASONE"]["clinical_caveat_flag"]
+    assert "beta-keto/anhydride" in by_name["CURCUMIN"]["brenk_alerts"]
+    assert "brenk_alert" in by_name["CURCUMIN"]["clinical_caveat_flag"]
+    assert by_name["CURCUMIN"]["is_demoted_caveat"] is True
