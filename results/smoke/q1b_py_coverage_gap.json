@@ -1,0 +1,11 @@
+{
+  "cptac_localized_1_1_total": 25859,
+  "cptac_localized_1_1_st": 25643,
+  "cptac_localized_1_1_py_excluded_by_afk": 216,
+  "py_fraction_of_localized_1_1": 0.008352991221624965,
+  "cptac_st_uniprot_mapped": 24443,
+  "cptac_st_unmapped_dropped": 1200,
+  "cptac_st_present_in_afk_catalog": 1,
+  "cptac_st_absent_from_afk_catalog": 24442,
+  "afk_catalog_coverage_of_mapped_st": 4.0911508407314974e-05
+}

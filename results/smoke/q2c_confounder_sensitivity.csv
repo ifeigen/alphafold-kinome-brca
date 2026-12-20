@@ -1,0 +1,11 @@
+sensitivity_arm,n_samples,n_group,n_sites_evaluated,n_kinases_eligible,spearman_vs_baseline,top10_jaccard_vs_baseline,contrast_name
+baseline_unadjusted,122,14,77,12,1.0,1.0,PAM50_Her2
+plus_estimate_tumor_purity,122,14,77,12,1.0,1.0,PAM50_Her2
+plus_ischemia_time,122,14,71,12,0.9720279720279721,1.0,PAM50_Her2
+single_plex_n115_only,115,13,76,12,0.9790209790209792,0.8181818181818182,PAM50_Her2
+wu2011_protein_residuals,122,14,73,8,0.9285714285714287,1.0,PAM50_Her2
+baseline_unadjusted,122,29,77,12,1.0,1.0,PAM50_Basal
+plus_estimate_tumor_purity,122,29,77,12,0.9790209790209792,0.8181818181818182,PAM50_Basal
+plus_ischemia_time,122,29,71,12,0.5944055944055945,0.8181818181818182,PAM50_Basal
+single_plex_n115_only,115,28,76,12,0.9790209790209792,0.8181818181818182,PAM50_Basal
+wu2011_protein_residuals,122,29,73,8,0.5952380952380953,1.0,PAM50_Basal

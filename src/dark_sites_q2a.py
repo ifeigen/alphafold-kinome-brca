@@ -161,8 +161,8 @@ def smyth2004_moderated_t(
         X_full = np.column_stack([np.ones(n_samples, dtype=np.float64), gmask.astype(np.float64), cov])
         p = X_full.shape[1]
         cov_fin = np.all(np.isfinite(X_full), axis=1)
-        n_cov_avail = int(np.sum(cov_fin))
-        min_tot_cov = int(np.ceil(min_total_frac * n_cov_avail))
+        # Gate V2 W-7: standardize min_total_n strictly against full cohort size n_samples
+        min_tot_cov = min_total_n
 
         for i in range(n_sites):
             fin_i = np.isfinite(Y[i]) & cov_fin

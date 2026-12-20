@@ -1,0 +1,13 @@
+expression_layer,contrast_name,n_both_eligible,spearman_m1_vs_q1c_tau025
+raw,PAM50_Her2,5,0.9999999999999999
+raw,PAM50_Basal,5,0.39999999999999997
+raw,PAM50_LumA,5,0.7999999999999999
+raw,PAM50_LumB,5,0.8999999999999998
+raw,ERBB2_PROTEOGENOMIC_POSITIVE,5,0.8999999999999998
+raw,NMF_HER2_I,5,0.6
+wu2011_protein_residuals,PAM50_Her2,3,1.0
+wu2011_protein_residuals,PAM50_Basal,3,0.5
+wu2011_protein_residuals,PAM50_LumA,3,1.0
+wu2011_protein_residuals,PAM50_LumB,3,0.5
+wu2011_protein_residuals,ERBB2_PROTEOGENOMIC_POSITIVE,3,1.0
+wu2011_protein_residuals,NMF_HER2_I,3,-1.0

@@ -1,0 +1,54 @@
+{
+  "stratum1_manual_curated": {
+    "n_sites_evaluated": 53,
+    "base_positive_rate": 0.004818421586528707,
+    "tier_monotonicity_spearman_rho": 0.35355339059327373,
+    "tier_monotonicity_p": 0.5594043441634877,
+    "logistic_reliability_slope": 0.5900381652430208,
+    "logistic_reliability_intercept": -2.61105751792858,
+    "filter_etd_ge_1_25": {
+      "n_sites": 48,
+      "frac_retained": 0.9056603773584906,
+      "top1_hit_rate": 0.020833333333333332,
+      "top5_hit_rate": 0.10416666666666667
+    },
+    "filter_union_etd_or_p025": {
+      "n_sites": 48,
+      "frac_retained": 0.9056603773584906,
+      "top1_hit_rate": 0.020833333333333332,
+      "top5_hit_rate": 0.10416666666666667
+    },
+    "singleton_rescued_only": {
+      "n_sites": 0,
+      "frac_retained": 0.0,
+      "top1_hit_rate": NaN,
+      "top5_hit_rate": NaN
+    }
+  },
+  "stratum2a_non_training_pairs": {
+    "n_sites_evaluated": 30,
+    "base_positive_rate": 0.00439068100358423,
+    "tier_monotonicity_spearman_rho": NaN,
+    "tier_monotonicity_p": NaN,
+    "logistic_reliability_slope": 0.6129018700372599,
+    "logistic_reliability_intercept": -2.6557402999080173,
+    "filter_etd_ge_1_25": {
+      "n_sites": 27,
+      "frac_retained": 0.9,
+      "top1_hit_rate": 0.0,
+      "top5_hit_rate": 0.1111111111111111
+    },
+    "filter_union_etd_or_p025": {
+      "n_sites": 27,
+      "frac_retained": 0.9,
+      "top1_hit_rate": 0.0,
+      "top5_hit_rate": 0.1111111111111111
+    },
+    "singleton_rescued_only": {
+      "n_sites": 0,
+      "frac_retained": 0.0,
+      "top1_hit_rate": NaN,
+      "top5_hit_rate": NaN
+    }
+  }
+}

@@ -15,8 +15,11 @@ from src.druggability_q3b import (
     assemble_q3b_druggability_tables,
     build_reference_controls_csv,
     compute_chembl_10x_kinome_selectivity,
+    fetch_chembl_human_kinome_target_ids,
+    fetch_chembl_molecule_kinome_offtargets,
     filter_potent_chembl_activities,
     load_broad_hub_secondary_metadata,
+    prefilter_clean_molecule_ids,
     screen_compound_rdkit_and_route,
 )
 from src.run_pipeline import atomic_write_csv, atomic_write_json
@@ -49,6 +52,13 @@ def test_blocker9_left_censored_bioactivity_filter() -> None:
     assert abs(by_id["CHEMBL2"]["effective_pchembl"] - 7.0) < 1e-6
     assert by_id["CHEMBL3"]["is_left_censored"] is True
     assert abs(by_id["CHEMBL3"]["effective_pchembl"] - 6.0) < 1e-6
+
+    # Gate V2 HB-5 #7: max_nm=10000 MUST retain exact '=' 2500 nM (pChEMBL=5.60) off-target records!
+    off_raw = [
+        {"molecule_chembl_id": "CHEMBL_OFF", "target_chembl_id": "CHEMBL999", "standard_type": "IC50", "standard_units": "nM", "standard_value": "2500", "standard_relation": "=", "pchembl_value": "5.60"},
+    ]
+    kept_10k = filter_potent_chembl_activities(off_raw, max_nm=10000.0)
+    assert len(kept_10k) == 1 and kept_10k[0]["standard_value_nm"] == 2500.0
 
 
 def test_rdkit_pains_nonorganic_topical_vet_exclusion_logging() -> None:
@@ -174,6 +184,9 @@ def test_live_reference_controls_csv_and_atomic_writers(tmp_path: Path) -> None:
     for approved_drug in ("lapatinib", "tucatinib", "capivasertib", "palbociclib", "alpelisib", "inavolisib"):
         assert by_ctrl[approved_drug]["molecule_chembl_id"] is not None
         assert float(by_ctrl[approved_drug]["chembl_max_phase"]) == 4.0
+        # Gate V2 W-9: NO literal "NaN" strings in Broad Hub metadata columns!
+        assert by_ctrl[approved_drug]["broad_indication"] != "NaN"
+        assert "withdrawn_flag" in by_ctrl[approved_drug]
 
     # Atomic fsync writers leave zero .tmp files
     jpath = tmp_path / "test_repro.json"
@@ -183,3 +196,65 @@ def test_live_reference_controls_csv_and_atomic_writers(tmp_path: Path) -> None:
     assert jpath.exists() and not jpath.with_suffix(".json.tmp").exists()
     assert cpath.exists() and not cpath.with_suffix(".csv.tmp").exists()
     assert json.loads(jpath.read_text(encoding="utf-8"))["seed"] == 20261213
+
+
+def test_hb5a_wnew1_unaudited_not_stamped_selective_and_staurosporine_promiscuous() -> None:
+    """
+    Gate V2 HB-5A & W-NEW-1 regression test:
+      1. Unqueried molecules MUST be stamped `selectivity_audited=False`, `n_offtarget=None`,
+         `selectivity_ratio_10x=None`, `selectivity_tier='not_audited'`, and sorted strictly
+         BELOW audited molecules (never falsely ranked #1 as `selective_0_offtargets`!).
+      2. Exact cached human `SINGLE PROTEIN` kinome target IDs include RTKs (`EGFR`, `KDR`,
+         `MET`, `KIT`, `ERBB2`, `AKT1`) and exclude lipid kinase `PIK3CA` (`CHEMBL4005`).
+      3. Pan-kinase inhibitor `STAUROSPORINE` (`CHEMBL388978`) audited against exact human
+         single-protein kinome targets is classified `'promiscuous_gt_5_offtargets'` with >100 off-targets!
+    """
+    clean_smi = "COc1ccc2ncnc(Nc3ccc(F)c(Cl)c3)c2c1"
+    acts = [
+        {"molecule_chembl_id": "CHEMBL_AUD", "target_chembl_id": "CHEMBL4282", "standard_type": "IC50", "standard_relation": "=", "standard_value_nm": 20.0, "effective_pchembl": 7.70, "is_left_censored": False},
+        {"molecule_chembl_id": "CHEMBL_UNAUD", "target_chembl_id": "CHEMBL4282", "standard_type": "IC50", "standard_relation": "=", "standard_value_nm": 5.0, "effective_pchembl": 8.30, "is_left_censored": False},
+    ]
+    mols = {
+        "CHEMBL_AUD": {"molecule_chembl_id": "CHEMBL_AUD", "pref_name": "AUDITED_PHASE1", "max_phase": 1.0, "first_approval": None, "oral": True, "topical": False, "parenteral": False, "inorganic_flag": 0, "canonical_smiles": clean_smi, "standard_inchi_key": "AAAAAAAAAAAAAA-BBBBBBBBBB-N"},
+        "CHEMBL_UNAUD": {"molecule_chembl_id": "CHEMBL_UNAUD", "pref_name": "UNAUDITED_PHASE3", "max_phase": 3.0, "first_approval": None, "oral": True, "topical": False, "parenteral": False, "inorganic_flag": 0, "canonical_smiles": clean_smi, "standard_inchi_key": "CCCCCCCCCCCCCC-DDDDDDDDDD-N"},
+    }
+    kinome_pool = list(acts) + [
+        {"molecule_chembl_id": "CHEMBL_AUD", "target_chembl_id": "CHEMBL_OFF1", "standard_value_nm": 50.0},
+    ]
+    out = assemble_q3b_druggability_tables(
+        activities=acts,
+        molecules_by_id=mols,
+        broad_lookups=({}, {}, {}),
+        target_to_kinase_name={"CHEMBL4282": "AKT1"},
+        all_kinome_activities=kinome_pool,
+        audited_molecule_ids={"CHEMBL_AUD"},
+    )
+    cand = out["candidate_compounds"]
+    # Audited molecule MUST rank strictly ABOVE unaudited molecule despite lower max_phase!
+    assert cand["molecule_chembl_id"].to_list() == ["CHEMBL_AUD", "CHEMBL_UNAUD"]
+    rows = cand.to_dicts()
+    assert rows[0]["selectivity_audited"] is True
+    assert rows[0]["n_offtarget_kinases_within_10x"] == 1
+    assert rows[0]["selectivity_tier"] == "moderate_1_to_5_offtargets"
+    assert rows[1]["selectivity_audited"] is False
+    assert rows[1]["n_offtarget_kinases_within_10x"] is None
+    assert rows[1]["selectivity_ratio_10x"] is None
+    assert rows[1]["selectivity_tier"] == "not_audited"
+
+    # Prefilter helper orders clean molecules by ascending nM potency
+    clean_ord, _ = prefilter_clean_molecule_ids(acts, mols, ({}, {}, {}))
+    assert clean_ord == ["CHEMBL_UNAUD", "CHEMBL_AUD"]
+
+    # W-NEW-1 exact human SINGLE PROTEIN kinome target cache + STAUROSPORINE verification
+    ktids = fetch_chembl_human_kinome_target_ids(allow_network=False)
+    assert len(ktids) >= 400
+    for expected_tid in ("CHEMBL203", "CHEMBL279", "CHEMBL3717", "CHEMBL1936", "CHEMBL1824", "CHEMBL4282"):
+        assert expected_tid in ktids
+    assert "CHEMBL4005" not in ktids  # PIK3CA lipid kinase excluded
+
+    stauro_acts = fetch_chembl_molecule_kinome_offtargets(
+        ["CHEMBL388978"], max_nm=10000.0, kinome_target_ids=ktids, allow_network=False
+    )
+    sel_stauro = compute_chembl_10x_kinome_selectivity("CHEMBL388978", "CHEMBL4282", 5.0, stauro_acts)
+    assert sel_stauro["n_offtarget_kinases_within_10x"] > 100
+    assert sel_stauro["selectivity_tier"] == "promiscuous_gt_5_offtargets"

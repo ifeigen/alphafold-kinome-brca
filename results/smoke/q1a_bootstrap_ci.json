@@ -1,0 +1,442 @@
+{
+  "stratum1_manual_curated__AFK_vs_Johnson_raw": {
+    "delta_top1_recall": {
+      "point": -0.03773584905660377,
+      "ci95_low": -0.1,
+      "ci95_high": 0.0,
+      "n_boot": 100,
+      "n_substrate_clusters": 35
+    },
+    "delta_top5_recall": {
+      "point": -0.07547169811320754,
+      "ci95_low": -0.1909041394335512,
+      "ci95_high": 0.0620106382978723,
+      "n_boot": 100,
+      "n_substrate_clusters": 35
+    },
+    "delta_auCDF@10": {
+      "point": -0.10943396226415095,
+      "ci95_low": -0.20719820131442407,
+      "ci95_high": 0.0020999999999999695,
+      "n_boot": 100,
+      "n_substrate_clusters": 35
+    },
+    "delta_mean_site_auprc": {
+      "point": -0.0598766643799949,
+      "ci95_low": -0.1240607018157412,
+      "ci95_high": -0.009106398577343713,
+      "n_boot": 100,
+      "n_substrate_clusters": 35
+    },
+    "delta_micro_auprc": {
+      "point": -0.017766133194937656,
+      "ci95_low": -0.03900444224463353,
+      "ci95_high": -0.006028487727795674,
+      "n_boot": 100,
+      "n_substrate_clusters": 35
+    },
+    "delta_mtkr": {
+      "point": 29.0,
+      "ci95_low": -1.0,
+      "ci95_high": 47.0,
+      "n_boot": 100,
+      "n_substrate_clusters": 35
+    }
+  },
+  "stratum1_manual_curated__AFK_vs_Johnson_pct": {
+    "delta_top1_recall": {
+      "point": 0.0,
+      "ci95_low": -0.049676216640502355,
+      "ci95_high": 0.050250626566416,
+      "n_boot": 100,
+      "n_substrate_clusters": 35
+    },
+    "delta_top5_recall": {
+      "point": -0.018867924528301886,
+      "ci95_low": -0.13623584905660377,
+      "ci95_high": 0.11085434173669446,
+      "n_boot": 100,
+      "n_substrate_clusters": 35
+    },
+    "delta_auCDF@10": {
+      "point": -0.045283018867924525,
+      "ci95_low": -0.14671842105263155,
+      "ci95_high": 0.045405997304582106,
+      "n_boot": 100,
+      "n_substrate_clusters": 35
+    },
+    "delta_mean_site_auprc": {
+      "point": -0.008250742388130956,
+      "ci95_low": -0.06809516825466419,
+      "ci95_high": 0.03531007368042754,
+      "n_boot": 100,
+      "n_substrate_clusters": 35
+    },
+    "delta_micro_auprc": {
+      "point": -0.006068630719100104,
+      "ci95_low": -0.016273159424540953,
+      "ci95_high": 0.0026258770376619235,
+      "n_boot": 100,
+      "n_substrate_clusters": 35
+    },
+    "delta_mtkr": {
+      "point": 21.0,
+      "ci95_low": -7.5,
+      "ci95_high": 44.19999999999993,
+      "n_boot": 100,
+      "n_substrate_clusters": 35
+    }
+  },
+  "stratum2a_non_training_pairs__AFK_vs_Johnson_raw": {
+    "delta_top1_recall": {
+      "point": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "n_boot": 100,
+      "n_substrate_clusters": 22
+    },
+    "delta_top5_recall": {
+      "point": 0.1,
+      "ci95_low": -0.06821875,
+      "ci95_high": 0.2600961538461537,
+      "n_boot": 100,
+      "n_substrate_clusters": 22
+    },
+    "delta_auCDF@10": {
+      "point": 0.04333333333333334,
+      "ci95_low": -0.10794374999999998,
+      "ci95_high": 0.18628101736972702,
+      "n_boot": 100,
+      "n_substrate_clusters": 22
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.032125971200346784,
+      "ci95_low": -0.015442643327668093,
+      "ci95_high": 0.09802023045460977,
+      "n_boot": 100,
+      "n_substrate_clusters": 22
+    },
+    "delta_micro_auprc": {
+      "point": -0.004405224957700498,
+      "ci95_low": -0.012574146052254855,
+      "ci95_high": 0.011140811409982219,
+      "n_boot": 100,
+      "n_substrate_clusters": 22
+    },
+    "delta_mtkr": {
+      "point": -5.0,
+      "ci95_low": -25.2625,
+      "ci95_high": 56.67499999999994,
+      "n_boot": 100,
+      "n_substrate_clusters": 22
+    }
+  },
+  "stratum2a_non_training_pairs__AFK_vs_Johnson_pct": {
+    "delta_top1_recall": {
+      "point": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "n_boot": 100,
+      "n_substrate_clusters": 22
+    },
+    "delta_top5_recall": {
+      "point": 0.13333333333333333,
+      "ci95_low": -0.027421171171171172,
+      "ci95_high": 0.2912698412698412,
+      "n_boot": 100,
+      "n_substrate_clusters": 22
+    },
+    "delta_auCDF@10": {
+      "point": 0.08,
+      "ci95_low": -0.058894144144144144,
+      "ci95_high": 0.25475287356321824,
+      "n_boot": 100,
+      "n_substrate_clusters": 22
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.041415042141577936,
+      "ci95_low": -0.02618434418331023,
+      "ci95_high": 0.12007083053835979,
+      "n_boot": 100,
+      "n_substrate_clusters": 22
+    },
+    "delta_micro_auprc": {
+      "point": 0.004507167719460171,
+      "ci95_low": -0.005341232684428779,
+      "ci95_high": 0.028275137502831147,
+      "n_boot": 100,
+      "n_substrate_clusters": 22
+    },
+    "delta_mtkr": {
+      "point": -5.75,
+      "ci95_low": -60.8375,
+      "ci95_high": 42.262499999999996,
+      "n_boot": 100,
+      "n_substrate_clusters": 22
+    }
+  },
+  "stratum2b_non_training_sites__AFK_vs_Johnson_raw": {
+    "delta_top1_recall": {
+      "point": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "n_boot": 100,
+      "n_substrate_clusters": 14
+    },
+    "delta_top5_recall": {
+      "point": 0.16666666666666666,
+      "ci95_low": 0.0,
+      "ci95_high": 0.4117647058823529,
+      "n_boot": 100,
+      "n_substrate_clusters": 14
+    },
+    "delta_auCDF@10": {
+      "point": 0.15555555555555556,
+      "ci95_low": 0.005731907894736851,
+      "ci95_high": 0.31794117647058817,
+      "n_boot": 100,
+      "n_substrate_clusters": 14
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.06650963394333907,
+      "ci95_low": -0.0026308042890329482,
+      "ci95_high": 0.13575143439935655,
+      "n_boot": 100,
+      "n_substrate_clusters": 14
+    },
+    "delta_micro_auprc": {
+      "point": -3.6826513700315144e-05,
+      "ci95_low": -0.015175150250536822,
+      "ci95_high": 0.027688754358761326,
+      "n_boot": 100,
+      "n_substrate_clusters": 14
+    },
+    "delta_mtkr": {
+      "point": -14.5,
+      "ci95_low": -43.2625,
+      "ci95_high": 29.0,
+      "n_boot": 100,
+      "n_substrate_clusters": 14
+    }
+  },
+  "stratum2b_non_training_sites__AFK_vs_Johnson_pct": {
+    "delta_top1_recall": {
+      "point": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "n_boot": 100,
+      "n_substrate_clusters": 14
+    },
+    "delta_top5_recall": {
+      "point": 0.16666666666666666,
+      "ci95_low": -0.05263157894736842,
+      "ci95_high": 0.38229166666666653,
+      "n_boot": 100,
+      "n_substrate_clusters": 14
+    },
+    "delta_auCDF@10": {
+      "point": 0.15555555555555556,
+      "ci95_low": -0.036106811145510835,
+      "ci95_high": 0.3506423611111111,
+      "n_boot": 100,
+      "n_substrate_clusters": 14
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.06416133246363381,
+      "ci95_low": -0.021973719321161177,
+      "ci95_high": 0.15133322915364875,
+      "n_boot": 100,
+      "n_substrate_clusters": 14
+    },
+    "delta_micro_auprc": {
+      "point": 0.008747812564749765,
+      "ci95_low": -0.003740211069491256,
+      "ci95_high": 0.03868526731452351,
+      "n_boot": 100,
+      "n_substrate_clusters": 14
+    },
+    "delta_mtkr": {
+      "point": -22.25,
+      "ci95_low": -72.0,
+      "ci95_high": 16.98749999999992,
+      "n_boot": 100,
+      "n_substrate_clusters": 14
+    }
+  },
+  "stratum3a_open_license__AFK_vs_Johnson_raw": {
+    "delta_top1_recall": {
+      "point": -0.02857142857142857,
+      "ci95_low": -0.0646875,
+      "ci95_high": 0.0,
+      "n_boot": 100,
+      "n_substrate_clusters": 25
+    },
+    "delta_top5_recall": {
+      "point": 0.0,
+      "ci95_low": -0.1482621951219512,
+      "ci95_high": 0.15967741935483867,
+      "n_boot": 100,
+      "n_substrate_clusters": 25
+    },
+    "delta_auCDF@10": {
+      "point": -0.06285714285714286,
+      "ci95_low": -0.2065243902439024,
+      "ci95_high": 0.10554179566563462,
+      "n_boot": 100,
+      "n_substrate_clusters": 25
+    },
+    "delta_mean_site_auprc": {
+      "point": -0.04241416244485748,
+      "ci95_low": -0.1083661174010945,
+      "ci95_high": 0.04016364470213284,
+      "n_boot": 100,
+      "n_substrate_clusters": 25
+    },
+    "delta_micro_auprc": {
+      "point": -0.01259171709886489,
+      "ci95_low": -0.0358377464500049,
+      "ci95_high": 0.003597946152510318,
+      "n_boot": 100,
+      "n_substrate_clusters": 25
+    },
+    "delta_mtkr": {
+      "point": 23.0,
+      "ci95_low": -12.3125,
+      "ci95_high": 62.83749999999997,
+      "n_boot": 100,
+      "n_substrate_clusters": 25
+    }
+  },
+  "stratum3a_open_license__AFK_vs_Johnson_pct": {
+    "delta_top1_recall": {
+      "point": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "n_boot": 100,
+      "n_substrate_clusters": 25
+    },
+    "delta_top5_recall": {
+      "point": 0.02857142857142857,
+      "ci95_low": -0.15400094696969696,
+      "ci95_high": 0.21749999999999972,
+      "n_boot": 100,
+      "n_substrate_clusters": 25
+    },
+    "delta_auCDF@10": {
+      "point": 0.011428571428571429,
+      "ci95_low": -0.1176657774390244,
+      "ci95_high": 0.13574712643678158,
+      "n_boot": 100,
+      "n_substrate_clusters": 25
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.009913520270535705,
+      "ci95_low": -0.04721031319887693,
+      "ci95_high": 0.06739177071477995,
+      "n_boot": 100,
+      "n_substrate_clusters": 25
+    },
+    "delta_micro_auprc": {
+      "point": 0.0003690513997660072,
+      "ci95_low": -0.009523872132092681,
+      "ci95_high": 0.01486292008275538,
+      "n_boot": 100,
+      "n_substrate_clusters": 25
+    },
+    "delta_mtkr": {
+      "point": 19.0,
+      "ci95_low": -7.525,
+      "ci95_high": 52.574999999999974,
+      "n_boot": 100,
+      "n_substrate_clusters": 25
+    }
+  },
+  "stratum3a_nlp_only__AFK_vs_Johnson_raw": {
+    "delta_top1_recall": {
+      "point": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "n_boot": 100,
+      "n_substrate_clusters": 13
+    },
+    "delta_top5_recall": {
+      "point": -0.07692307692307693,
+      "ci95_low": -0.3076923076923077,
+      "ci95_high": 0.2711538461538455,
+      "n_boot": 100,
+      "n_substrate_clusters": 13
+    },
+    "delta_auCDF@10": {
+      "point": -0.09230769230769233,
+      "ci95_low": -0.2809615384615385,
+      "ci95_high": 0.15461538461538432,
+      "n_boot": 100,
+      "n_substrate_clusters": 13
+    },
+    "delta_mean_site_auprc": {
+      "point": -0.06033784387222821,
+      "ci95_low": -0.14899110963305534,
+      "ci95_high": 0.0216657785237645,
+      "n_boot": 100,
+      "n_substrate_clusters": 13
+    },
+    "delta_micro_auprc": {
+      "point": -0.004836691918872961,
+      "ci95_low": -0.026217240889736478,
+      "ci95_high": 0.016175205133557257,
+      "n_boot": 100,
+      "n_substrate_clusters": 13
+    },
+    "delta_mtkr": {
+      "point": 23.0,
+      "ci95_low": -86.8,
+      "ci95_high": 77.24999999999991,
+      "n_boot": 100,
+      "n_substrate_clusters": 13
+    }
+  },
+  "stratum3a_nlp_only__AFK_vs_Johnson_pct": {
+    "delta_top1_recall": {
+      "point": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0,
+      "n_boot": 100,
+      "n_substrate_clusters": 13
+    },
+    "delta_top5_recall": {
+      "point": -0.07692307692307693,
+      "ci95_low": -0.46153846153846156,
+      "ci95_high": 0.2711538461538455,
+      "n_boot": 100,
+      "n_substrate_clusters": 13
+    },
+    "delta_auCDF@10": {
+      "point": -0.061538461538461535,
+      "ci95_low": -0.3384615384615385,
+      "ci95_high": 0.18538461538461512,
+      "n_boot": 100,
+      "n_substrate_clusters": 13
+    },
+    "delta_mean_site_auprc": {
+      "point": -0.0284442942264528,
+      "ci95_low": -0.12476030501146847,
+      "ci95_high": 0.04153876560372272,
+      "n_boot": 100,
+      "n_substrate_clusters": 13
+    },
+    "delta_micro_auprc": {
+      "point": -0.0009434730072460772,
+      "ci95_low": -0.0617219955573485,
+      "ci95_high": 0.034139811808590256,
+      "n_boot": 100,
+      "n_substrate_clusters": 13
+    },
+    "delta_mtkr": {
+      "point": -2.0,
+      "ci95_low": -93.5,
+      "ci95_high": 77.38749999999996,
+      "n_boot": 100,
+      "n_substrate_clusters": 13
+    }
+  }
+}

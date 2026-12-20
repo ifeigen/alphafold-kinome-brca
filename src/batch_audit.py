@@ -232,11 +232,18 @@ def leek_batch_audit(
 
     # 2. Ward hierarchical clustering dendrograms (Euclidean + correlation distance) -> ARI & NMI
     z_ward = linkage(x_samples, method="ward", metric="euclidean")
+    # Row-centered unit-L2 scaling makes Euclidean distance strictly sqrt(2 * (1 - r)) (correlation Ward)
+    x_cent = x_samples - x_samples.mean(axis=1, keepdims=True)
+    x_norms = np.linalg.norm(x_cent, axis=1, keepdims=True)
+    x_corr = np.where(x_norms > 1e-12, x_cent / np.where(x_norms > 1e-12, x_norms, 1.0), 0.0)
+    z_ward_corr = linkage(x_corr, method="ward", metric="euclidean")
     n_pam = int(len(np.unique(pam50)))
     single_mask = ~is_mp
     n_plex_single = int(len(np.unique(tmt_plex_raw[single_mask])))
     cl_pam = fcluster(z_ward, t=n_pam, criterion="maxclust")
     cl_plex = fcluster(z_ward, t=max(2, n_plex_single), criterion="maxclust")
+    cl_pam_corr = fcluster(z_ward_corr, t=n_pam, criterion="maxclust")
+    cl_plex_corr = fcluster(z_ward_corr, t=max(2, n_plex_single), criterion="maxclust")
     dendro_summary = {
         "ward_euclidean_k_pam50_ari": float(adjusted_rand_score(pam50, cl_pam)),
         "ward_euclidean_k_pam50_nmi": float(normalized_mutual_info_score(pam50, cl_pam)),
@@ -245,6 +252,14 @@ def leek_batch_audit(
         ),
         "ward_euclidean_k_plex_single115_nmi": float(
             normalized_mutual_info_score(tmt_plex_raw[single_mask], cl_plex[single_mask])
+        ),
+        "ward_correlation_k_pam50_ari": float(adjusted_rand_score(pam50, cl_pam_corr)),
+        "ward_correlation_k_pam50_nmi": float(normalized_mutual_info_score(pam50, cl_pam_corr)),
+        "ward_correlation_k_plex_single115_ari": float(
+            adjusted_rand_score(tmt_plex_raw[single_mask], cl_plex_corr[single_mask])
+        ),
+        "ward_correlation_k_plex_single115_nmi": float(
+            normalized_mutual_info_score(tmt_plex_raw[single_mask], cl_plex_corr[single_mask])
         ),
     }
 
@@ -381,35 +396,57 @@ def combat_unsupervised(
     plex_single = plex_arr[single_idx]
     uniq_batches = sorted(set(plex_single.tolist()))
 
-    # Determine features eligible for ComBat (non-zero variance and >=2 batches with >=2 obs)
+    # Determine eligible features across ALL rows using POOLED WITHIN-BATCH residual variance
+    # (Johnson, Li & Rabinovic 2007 / sva::ComBat exact contract — never total marginal variance!)
     row_means = np.full(n_feat, np.nan, dtype=np.float64)
     row_vars = np.full(n_feat, np.nan, dtype=np.float64)
     eligible = np.zeros(n_feat, dtype=bool)
 
     batch_indices: dict[str, np.ndarray] = {b: np.where(plex_single == b)[0] for b in uniq_batches}
     for i in range(n_feat):
-        if not fit_rows[i]:
-            continue
         vals = y_single[i]
         fin = vals[np.isfinite(vals)]
         if len(fin) < 6:
             continue
-        v = float(np.var(fin, ddof=1))
-        if not np.isfinite(v) or v <= 1e-12:
+        rss_within = 0.0
+        n_obs_total = 0
+        n_obs_batches = 0
+        n_valid_batches = 0
+        for b in uniq_batches:
+            bvals = vals[batch_indices[b]]
+            bfin = bvals[np.isfinite(bvals)]
+            nb = len(bfin)
+            if nb >= 1:
+                n_obs_batches += 1
+                n_obs_total += nb
+                if nb >= 2:
+                    bm = float(np.mean(bfin))
+                    rss_within += float(np.sum((bfin - bm) ** 2))
+            if nb >= min_batch_obs_per_feature:
+                n_valid_batches += 1
+        if n_valid_batches < 2:
             continue
-        n_valid_batches = sum(
-            1 for b in uniq_batches if np.sum(np.isfinite(vals[batch_indices[b]])) >= min_batch_obs_per_feature
-        )
-        if n_valid_batches >= 2:
-            eligible[i] = True
-            row_means[i] = float(np.mean(fin))
-            row_vars[i] = v
+        df_within = n_obs_total - n_obs_batches
+        if df_within <= 0:
+            continue
+        v_within = rss_within / float(df_within)
+        if not np.isfinite(v_within) or v_within <= 1e-12:
+            continue
+        eligible[i] = True
+        row_means[i] = float(np.mean(fin))
+        row_vars[i] = v_within
 
     el_idx = np.where(eligible)[0]
     if len(el_idx) == 0:
         out_cols = quant_df.columns[single_idx] if multiplex_mode == "exclude" else quant_df.columns
         out_df = quant_df[out_cols].copy()
         return out_df, {"n_features_adjusted": 0, "n_single_plex_batches": len(uniq_batches)}
+
+    # Empirical-Bayes priors are fitted STRICTLY on `fit_rows` (train features), then applied to ALL
+    # eligible features (both train and held-out validation rows) so zero leakage AND zero mismatch occur!
+    prior_fit_el = fit_rows[el_idx]
+    if not np.any(prior_fit_el):
+        prior_fit_el = np.ones(len(el_idx), dtype=bool)
 
     # Standardize eligible features strictly across single-plex samples (`mod = None`)
     alpha_hat = row_means[el_idx]
@@ -432,11 +469,14 @@ def combat_unsupervised(
                 np.isfinite(d_hat[valid_d]) & (d_hat[valid_d] > 1e-8), d_hat[valid_d], 1.0
             )
 
-        g_bar = float(np.nanmean(g_hat[n_b >= 1])) if np.any(n_b >= 1) else 0.0
-        t2 = float(np.nanvar(g_hat[n_b >= 1], ddof=1)) if np.sum(n_b >= 1) > 1 else 1.0
+        # Fit hyperpriors STRICTLY on train-fold (`prior_fit_el`) features!
+        g_prior_mask = prior_fit_el & (n_b >= 1)
+        d_prior_mask = prior_fit_el & valid_d
+        g_bar = float(np.nanmean(g_hat[g_prior_mask])) if np.any(g_prior_mask) else 0.0
+        t2 = float(np.nanvar(g_hat[g_prior_mask], ddof=1)) if np.sum(g_prior_mask) > 1 else 1.0
         t2 = max(t2, 1e-6)
 
-        d_valid_vals = d_hat[valid_d]
+        d_valid_vals = d_hat[d_prior_mask]
         m = float(np.mean(d_valid_vals)) if len(d_valid_vals) > 0 else 1.0
         s2 = float(np.var(d_valid_vals, ddof=1)) if len(d_valid_vals) > 1 else 1.0
         s2 = max(s2, 1e-6)

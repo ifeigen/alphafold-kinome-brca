@@ -123,16 +123,30 @@ def compute_weighted_ksea_z(
     }
 
 
-def _block_permute_indices(
-    blocks: list[np.ndarray],
-    rng: np.random.Generator,
+def _aggregate_gene_cluster_matrix(
+    w_norm_elig: np.ndarray,
+    t_std: np.ndarray,
+    genes_fin: np.ndarray,
 ) -> np.ndarray:
     """
-    Permute multi-site substrate-gene blocks atomically so sites sharing a substrate
-    protein move together (Warning 3 substrate-protein block permutation null).
+    Gate V2 HB-4 exact gene-cluster aggregation:
+      Compute `U_{k, g} = sum_{s in gene g} (W_norm)_{k, s} * t_std_s` of shape `(K_elig, N_genes)`.
+      100% row-order invariant and handles arbitrary unequal gene site counts (`AHNAK=217` vs `1`).
+      Under the i.i.d. gene-cluster Rademacher sign-flip null `eps_g in {-1, +1}`,
+      `Z_k^* = sum_g eps_g U_{k,g}` has exact variance `sum_g U_{k,g}^2` and preserves exact
+      within-protein site correlation structure!
     """
-    order = rng.permutation(len(blocks))
-    return np.concatenate([blocks[i] for i in order])
+    uniq_genes = sorted(set(genes_fin.tolist()))
+    g_to_col = {g: idx for idx, g in enumerate(uniq_genes)}
+    site_to_g = np.array([g_to_col[g] for g in genes_fin], dtype=np.int64)
+    n_k_elig = w_norm_elig.shape[0]
+    n_genes = len(uniq_genes)
+
+    wt = w_norm_elig * t_std[None, :]  # (K_elig, N_eval_sites)
+    U = np.zeros((n_k_elig, n_genes), dtype=np.float64)
+    # Vectorized scatter-add along axis=1 (exact & row-order invariant!)
+    np.add.at(U, (slice(None), site_to_g), wt)
+    return U
 
 
 def run_ksea_permutations(
@@ -200,21 +214,19 @@ def run_ksea_permutations(
         _, fdr_s, _, _ = multipletests(p_s, method="fdr_bh")
         fdr_site[elig_idx] = fdr_s
 
-        # 2. Substrate-gene block permutations (Warning 3)
+        # 2. Gene-cluster Rademacher sign-flip null (Gate V2 HB-4: row-order invariant & valid for unequal blocks!)
         genes_fin = np.asarray(list(substrate_genes), dtype=str)[fin]
-        uniq_g = sorted(set(genes_fin.tolist()))
-        blocks = [np.where(genes_fin == g)[0] for g in uniq_g]
+        U_gene = _aggregate_gene_cluster_matrix(W_e, t_std, genes_fin)  # (K_elig, N_genes)
+        n_genes = U_gene.shape[1]
 
         rng_blk = np.random.default_rng(seed + 100_003)
         exceed_blk = np.zeros(len(elig_idx), dtype=np.int64)
         done = 0
         while done < n_perm:
             b = min(chunk_size, n_perm - done)
-            T_perm = np.empty((n_eval_sites, b), dtype=np.float64)
-            for c in range(b):
-                idx_b = _block_permute_indices(blocks, rng_blk)
-                T_perm[:, c] = t_std[idx_b]
-            Z_perm = np.abs(W_e @ T_perm)
+            # i.i.d. Rademacher signs {-1.0, +1.0} per gene g -> (N_genes, b)
+            E_rad = (2.0 * rng_blk.integers(0, 2, size=(n_genes, b)) - 1.0).astype(np.float64)
+            Z_perm = np.abs(U_gene @ E_rad)
             exceed_blk += np.sum(Z_perm >= abs_z_obs[:, None] - 1e-12, axis=1)
             done += b
 

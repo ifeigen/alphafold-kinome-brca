@@ -14,6 +14,7 @@ from src.io_harmonize import (
     AFK_TO_CPTAC_ALIASES,
     REQUIRED_JOHNSON_UNIPROT_ASSERTIONS,
     build_johnson303_uniprot_map,
+    deduplicate_cptac_uniprot_sites,
     harmonize_cptac_phosphosites,
     load_cptac_clinical,
     load_cptac_mrna_linear_fpkm,
@@ -192,7 +193,7 @@ def test_cptac_pdc000121_phosphosite_harmonization(afk_meta, uniprot_idx) -> Non
     # Verify PDC000121 RefSeq cross-verification & isoform rescue populated
     pdc_verified = site_meta.filter(pl.col("mapping_tier") == "exact_pdc_refseq_aa_verified").height
     iso_rescued = site_meta.filter(pl.col("mapping_tier") == "isoform_rescued").height
-    assert pdc_verified == 7221
+    assert pdc_verified == 7254
     assert iso_rescued > 2500
 
 
@@ -263,6 +264,41 @@ def test_omnipath_signor4_phosphosignor_and_leakage_tables(afk_meta, johnson_map
         johnson_map_df=johnson_map,
     )
     assert sug_stats["raw_st_rows"] == 91925
-    assert sug_stats["substrate_mapped_rows"] / sug_stats["raw_st_rows"] > 0.93
-    assert sug_stats["kinase_mapped_rows"] / sug_stats["raw_st_rows"] > 0.87
-    assert sug_df.height == sug_stats["raw_st_rows"]
+    assert sug_stats["substrate_mapped_rows"] / sug_stats["raw_st_rows"] > 0.945
+    assert sug_stats["kinase_mapped_rows"] / sug_stats["raw_st_rows"] > 0.95
+    assert sug_df.height >= sug_stats["raw_st_rows"]
+    # Gate V2 HB-3 regression: ZERO unmapped STK / STK-mutant rows in Sugiyama 2019 & <30 unmapped GPS 6.0
+    unmapped_stk = sug_df.filter(
+        pl.col("kinase_type").is_in(["STK", "STK mutant"]) & pl.col("kinase_accession").is_null()
+    ).height
+    assert unmapped_stk == 0, f"Expected 0 unmapped Sugiyama STK rows, got {unmapped_stk}"
+    assert gps_stats["unmapped_kinase_rows"] < 30
+    # Verify CK2 expanded to BOTH CSNK2A1 (P68400) and CSNK2A2 (P19784)
+    ck2_accs = set(gps6_df.filter(pl.col("gps6_kinase_raw") == "CK2")["kinase_accession"].drop_nulls().to_list())
+    assert {"P68400", "P19784"}.issubset(ck2_accs)
+
+
+def test_hb7_uppercase_gene_normalization_and_w2_deduplication(afk_meta, uniprot_idx) -> None:
+    """Gate V2 HB-7 & W-2: mRNA/protein gene symbols uppercased; duplicate UniProt coords collapsed."""
+    _, meta_df = afk_meta
+    tar_path = RAW_DIR / "cptac_brca/brca_cptac_2020.tar.gz"
+    fpkm_lin, _, _ = load_cptac_mrna_linear_fpkm(tar_path, meta_df)
+    prot_df, gene_to_refseqs, _ = load_cptac_protein_abundance(tar_path, meta_df)
+    assert all(str(g) == str(g).upper() for g in fpkm_lin.index)
+    assert all(str(g) == str(g).upper() for g in prot_df.index)
+    assert all(str(g) == str(g).upper() for g in gene_to_refseqs.keys())
+
+    site_meta, quant_df, _ = harmonize_cptac_phosphosites(
+        tar_path,
+        RAW_DIR / "cptac_brca/CPTAC2_Breast_Prospective_Collection_BI_Phosphoproteome.phosphosite.tmt10.tsv",
+        uniprot_idx,
+        gene_to_refseqs,
+    )
+    dedup_meta, dedup_quant, n_dropped = deduplicate_cptac_uniprot_sites(site_meta, quant_df)
+    assert n_dropped >= 50
+    st_dedup = dedup_meta.filter(
+        pl.col("is_localized_single") & pl.col("is_st") & pl.col("uniprot_accession").is_not_null()
+    )
+    coords = list(zip(st_dedup["uniprot_accession"].to_list(), st_dedup["residue_number"].to_list(), st_dedup["residue_type"].to_list()))
+    assert len(coords) == len(set(coords))
+    assert dedup_quant.shape[0] == dedup_meta.height

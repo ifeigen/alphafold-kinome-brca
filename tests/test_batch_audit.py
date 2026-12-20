@@ -82,6 +82,42 @@ def test_synthetic_combat_recovers_injected_batch_shift() -> None:
     assert var_after < 0.15 * var_before
 
 
+def test_combat_preserves_within_batch_variance_and_adjusts_val_feature_mask() -> None:
+    """Gate V2 HB-1 regression: pure +3/0/-3 shift preserves within-batch variance AND adjusts val rows."""
+    rng = np.random.default_rng(SEED)
+    n_feat, n_per_batch = 150, 30
+    batches = ["B1"] * n_per_batch + ["B2"] * n_per_batch + ["B3"] * n_per_batch
+    sample_ids = [f"S{i:03d}" for i in range(len(batches))]
+
+    # Pure unit-variance Gaussian + large additive batch shift (+3 / 0 / -3)
+    raw = rng.normal(0.0, 1.0, size=(n_feat, len(batches)))
+    pre_within_var = float(np.mean([np.var(raw[:, k * n_per_batch : (k + 1) * n_per_batch], axis=1, ddof=1) for k in range(3)]))
+    obs = raw.copy()
+    obs[:, :n_per_batch] += 3.0
+    obs[:, 2 * n_per_batch :] -= 3.0
+
+    df_obs = pd.DataFrame(obs, index=[f"F{i}" for i in range(n_feat)], columns=sample_ids)
+    adj_all, _ = combat_unsupervised(df_obs, batches, multiplex_mode="exclude")
+    post_var = float(np.mean(np.var(adj_all.to_numpy(dtype=np.float64), axis=1, ddof=1)))
+    ratio = post_var / pre_within_var
+    assert 0.85 <= ratio <= 1.15, f"ComBat inflated/shrunk variance: ratio={ratio:.4f}"
+
+    # Verify feature_mask adjusts validation rows (feature_mask==False) using train-fitted priors ONLY!
+    train_mask = np.arange(n_feat) < 100
+    adj_split, _ = combat_unsupervised(df_obs, batches, multiplex_mode="exclude", feature_mask=train_mask)
+    val_mat = adj_split.iloc[100:].to_numpy(dtype=np.float64)
+    val_b1_mean = float(np.mean(val_mat[:, :n_per_batch]))
+    val_b3_mean = float(np.mean(val_mat[:, 2 * n_per_batch :]))
+    assert abs(val_b1_mean - val_b3_mean) < 0.35, "Validation rows were left raw instead of adjusted!"
+    # Mutating a validation row must NOT change train-row output by a single bit (zero cross-fold leakage)
+    df_mut = df_obs.copy()
+    df_mut.iloc[120, :] += 50.0
+    adj_mut, _ = combat_unsupervised(df_mut, batches, multiplex_mode="exclude", feature_mask=train_mask)
+    np.testing.assert_allclose(
+        adj_split.iloc[:100].to_numpy(), adj_mut.iloc[:100].to_numpy(), rtol=0.0, atol=1e-6
+    )
+
+
 def test_within_subtype_residualizer_orthogonality_and_fit_mask() -> None:
     rng = np.random.default_rng(SEED)
     n_feat, n_samp = 40, 60

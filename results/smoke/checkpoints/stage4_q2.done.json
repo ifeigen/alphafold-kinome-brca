@@ -2,30 +2,23 @@
   "stage": "stage4_q2",
   "mode": "smoke",
   "seed": 20261213,
-  "elapsed_sec": 2.642,
-  "peak_rss_mb": 881.85,
-  "timestamp_utc": "2026-12-13T23:18:36.013846+00:00",
+  "elapsed_sec": 78.008,
+  "peak_rss_mb": 850.01,
+  "timestamp_utc": "2026-12-14T19:58:45.528364+00:00",
   "summary": {
     "dark_site_summary": {
-      "cptac_1_1_st_mapped": 24498,
-      "known_curated_sites_excluded": 2594,
+      "cptac_1_1_st_mapped": 24443,
+      "known_curated_sites_excluded": 2583,
       "absent_from_afk_excluded": 0,
-      "strict_dark_sites_retained": 21904
+      "strict_dark_sites_retained": 21860
     },
-    "n_her2_sites_tested": 100,
-    "ksea_rows": 1116,
-    "q2c_top10_jaccard": {
-      "mean": 0.7278787878787878,
-      "median": 0.6666666666666666,
-      "ci95_low": 0.6666666666666666,
-      "ci95_high": 0.8181818181818182
-    },
-    "q2c_sensitivity_arms": [
-      "baseline_unadjusted",
-      "plus_estimate_tumor_purity",
-      "plus_ischemia_time",
-      "single_plex_n115_only",
-      "wu2011_protein_residuals"
+    "q1c_passed_gate": false,
+    "q1c_deployment_recommendation": "M1_expr_gated_afk",
+    "q2a_total_rows": 1158,
+    "q2b_total_rows": 30408,
+    "q2c_contrasts_evaluated": [
+      "PAM50_Her2",
+      "PAM50_Basal"
     ]
   }
 }

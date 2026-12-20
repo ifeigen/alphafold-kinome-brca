@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import polars as pl
@@ -15,9 +17,12 @@ from src.context_fusion_q1c import (
     compute_within_subtype_coregulation_features,
     evaluate_m4_adoption_gate,
     evaluate_model_ladder_cv,
+    fit_final_q1c_posteriors,
     generate_bipartite_cv_splits,
     generate_substrate_group_cv_splits,
+    load_q1c_train_state,
     run_hub_fingerprinting_negative_control,
+    save_q1c_train_state,
 )
 from src.io_harmonize import (
     harmonize_cptac_phosphosites,
@@ -342,3 +347,85 @@ def test_real_cptac_feature_tensor_slice() -> None:
     )
     assert tensor.features.shape == (20, 372, 16)
     assert int(tensor.m1_expressed_mask.sum()) > 250
+
+
+def test_hb5f_exclude_pair_mask_wnew4_chunking_and_hb5b_state_persistence(tmp_path: Path) -> None:
+    """
+    Gate V2 HB-5F, W-NEW-4, & HB-5B regression test:
+      1. `exclude_pair_mask` prevents known GPS 6.0 / Sugiyama high-P_AFK training positives
+         from being labeled `y = 0` negatives and collapsing M2 calibrated posteriors!
+      2. Chunked `fit_final_q1c_posteriors(chunk_sites=7)` matches unchunked (`chunk_sites=1000`)
+         to `< 1e-12` (W-NEW-4).
+      3. `save_q1c_train_state` / `load_q1c_train_state` round-trip preserves arrays & metadata
+         identically without pickle (HB-5B).
+    """
+    n_sites, n_k = 60, 24
+    tensor, truth_2a = _make_synthetic_tensor(
+        n_sites=n_sites, n_k=n_k, n_pos_target=90, genuine_context_signal=True, seed=SEED
+    )
+    # Inject 120 known GPS 6.0 training positives (NOT in truth_2a!) drawn from the EXACT same
+    # positive feature distribution as truth_2a (just like real GPS 6.0 vs Stratum 2a pairs!)
+    rng_inj = np.random.default_rng(SEED + 7)
+    excl_mask = np.zeros((n_sites, n_k), dtype=bool)
+    injected = 0
+    for i in range(n_sites):
+        for j in range(n_k):
+            if not truth_2a[i, j] and injected < 120 and (i + j) % 5 == 0:
+                excl_mask[i, j] = True
+                p_c = float(rng_inj.uniform(0.20, 0.70))
+                tensor.afk_scores[i, j] = np.float32(p_c)
+                tensor.features[i, j, 0] = np.float32(np.log(p_c / (1.0 - p_c)))
+                tensor.features[i, j, 3] = np.float32(1.0 if p_c >= 0.25 else 0.0)
+                tensor.features[i, j, 10] += np.float32(0.65)
+                tensor.features[i, j, 12] += np.float32(0.55)
+                injected += 1
+    # Recompute exact per-site AFK ranks (`neg_log_rank_afk`, col 2) so injected GPS 6.0 positives
+    # carry genuine top-rank AFK features just like real GPS 6.0 training positives!
+    tensor.features[:, :, 2] = (
+        -np.log(np.argsort(np.argsort(-tensor.afk_scores, axis=1), axis=1) + 1.0)
+    ).astype(np.float32)
+
+    # 1. Compare M2 posterior on held-out high-P_AFK sites WITH vs WITHOUT exclude_pair_mask
+    eval_tensor, _ = _make_synthetic_tensor(
+        n_sites=20, n_k=n_k, n_pos_target=30, genuine_context_signal=True, seed=SEED + 99
+    )
+    high_p_eval = eval_tensor.afk_scores >= 0.40
+    post_unmasked, _ = fit_final_q1c_posteriors(
+        tensor, truth_2a, eval_tensor, model_name="M2_l2_logit", seed=SEED, exclude_pair_mask=None
+    )
+    post_masked, meta_masked = fit_final_q1c_posteriors(
+        tensor, truth_2a, eval_tensor, model_name="M2_l2_logit", seed=SEED, exclude_pair_mask=excl_mask, chunk_sites=7
+    )
+    assert meta_masked["n_pairs_masked_train"] == int(excl_mask.sum())
+    assert float(post_masked[high_p_eval].mean()) > float(post_unmasked[high_p_eval].mean()) + 0.15
+
+    # 2. Chunked vs unchunked parity (< 1e-12, W-NEW-4)
+    post_unchunked, _ = fit_final_q1c_posteriors(
+        tensor, truth_2a, eval_tensor, model_name="M2_l2_logit", seed=SEED, exclude_pair_mask=excl_mask, chunk_sites=1000
+    )
+    np.testing.assert_allclose(post_masked, post_unchunked, rtol=0.0, atol=1e-12)
+
+    # 3. CV + hub-shuffle accept exclude_pair_mask cleanly & report n_pairs_masked
+    cv_masked = evaluate_model_ladder_cv(
+        tensor, truth_2a, cv_mode="bipartite", n_sub_folds=3, n_fam_folds=3, exclude_pair_mask=excl_mask
+    )
+    assert cv_masked["n_pairs_masked"] == int(excl_mask.sum())
+    assert cv_masked["metrics"]["M2_l2_logit"]["n_pairs_masked"] == int(excl_mask.sum())
+    hub_masked = run_hub_fingerprinting_negative_control(
+        tensor, truth_2a, model_name="M2_l2_logit", cv_mode="bipartite", n_shuffles=10, n_sub_folds=3, n_fam_folds=3, exclude_pair_mask=excl_mask
+    )
+    assert np.isfinite(hub_masked["real_micro_auprc"])
+
+    # 4. Save/load Stage 3 train state round-trip (HB-5B)
+    npz_path = tmp_path / "stage3_train_state.npz"
+    save_q1c_train_state(npz_path, tensor, truth_2a, excl_mask)
+    t_rt, y_rt, e_rt = load_q1c_train_state(npz_path)
+    np.testing.assert_array_equal(t_rt.features, tensor.features)
+    np.testing.assert_array_equal(t_rt.afk_scores, tensor.afk_scores)
+    np.testing.assert_array_equal(t_rt.m1_expressed_mask, tensor.m1_expressed_mask)
+    np.testing.assert_array_equal(y_rt, truth_2a)
+    assert e_rt is not None
+    np.testing.assert_array_equal(e_rt, excl_mask)
+    assert t_rt.substrate_genes == tensor.substrate_genes
+    assert t_rt.kinase_accessions == tensor.kinase_accessions
+    assert t_rt.kinase_families == tensor.kinase_families

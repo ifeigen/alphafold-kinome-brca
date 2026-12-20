@@ -359,6 +359,7 @@ def clopper_pearson_ci(k: int, n: int, alpha: float = 0.05) -> tuple[float, floa
 def compute_retrieval_metrics(
     scores: np.ndarray,
     true_mask: np.ndarray,
+    exclude_pair_mask: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """
     Compute BOTH per-pair pooled metrics AND per-site min-rank metrics (Warning 2):
@@ -367,6 +368,10 @@ def compute_retrieval_metrics(
         `auCDF@10`, `auCDF@25`, `mean_site_auroc`, `mean_site_auprc`,
         explicitly separating `single_kinase_mrr` (`61.4%` sites where AUPRC = 1/rank)
         from `multi_kinase_mean_auprc`.
+      - Gate V2 HB-5F: When `exclude_pair_mask` is supplied (e.g., `GPS 6.0` / `Sugiyama 2019`
+        known training positives excluded from `Stratum 2a`), masked non-target pairs are omitted
+        from BOTH pooled micro-AUPRC/AUROC denominators and per-site rankings so known training
+        positives are NEVER scored as false negatives (`y = 0`).
     """
     scores = np.asarray(scores, dtype=np.float64)
     truth = np.asarray(true_mask, dtype=bool)
@@ -374,17 +379,25 @@ def compute_retrieval_metrics(
     if n_sites == 0 or not np.any(truth):
         return {"n_sites": int(n_sites), "n_pairs_pos": 0}
 
+    excl = (
+        (np.asarray(exclude_pair_mask, dtype=bool) & (~truth))
+        if exclude_pair_mask is not None
+        else np.zeros_like(truth, dtype=bool)
+    )
+
     # Only evaluate sites with at least 1 positive kinase in this universe
     pos_counts = truth.sum(axis=1)
     valid = pos_counts > 0
     scores_v = scores[valid]
     truth_v = truth[valid]
+    excl_v = excl[valid]
     pos_v = pos_counts[valid]
     nv = int(scores_v.shape[0])
 
-    # 1. Per-pair pooled micro metrics
-    y_flat = truth_v.ravel().astype(np.int32)
-    s_flat = scores_v.ravel()
+    # 1. Per-pair pooled micro metrics (omitting masked pairs)
+    keep_flat = (~excl_v).ravel()
+    y_flat = truth_v.ravel().astype(np.int32)[keep_flat]
+    s_flat = scores_v.ravel()[keep_flat]
     micro_auroc = float(roc_auc_score(y_flat, s_flat)) if len(np.unique(y_flat)) == 2 else np.nan
     micro_auprc = float(average_precision_score(y_flat, s_flat)) if len(np.unique(y_flat)) == 2 else np.nan
 
@@ -396,16 +409,19 @@ def compute_retrieval_metrics(
     multi_auprcs: list[float] = []
 
     for i in range(nv):
-        # Ranks 1..K (1 = highest score)
-        ranks = stats.rankdata(-scores_v[i], method="average")
-        true_ranks = ranks[truth_v[i]]
+        keep_i = ~excl_v[i]
+        si = scores_v[i, keep_i]
+        ti = truth_v[i, keep_i]
+        # Ranks 1..K_eff (1 = highest score)
+        ranks = stats.rankdata(-si, method="average")
+        true_ranks = ranks[ti]
         mr = float(np.min(true_ranks))
         min_ranks[i] = mr
 
-        yi = truth_v[i].astype(np.int32)
-        if 0 < yi.sum() < n_k:
-            site_aurocs.append(float(roc_auc_score(yi, scores_v[i])))
-            ap = float(average_precision_score(yi, scores_v[i]))
+        yi = ti.astype(np.int32)
+        if 0 < yi.sum() < len(yi):
+            site_aurocs.append(float(roc_auc_score(yi, si)))
+            ap = float(average_precision_score(yi, si))
             site_auprcs.append(ap)
             if pos_v[i] == 1:
                 single_mrrs.append(1.0 / mr)
@@ -421,6 +437,7 @@ def compute_retrieval_metrics(
         "n_sites": nv,
         "n_kinases": int(n_k),
         "n_pairs_pos": int(truth_v.sum()),
+        "n_pairs_masked": int(excl_v.sum()),
         "frac_single_kinase_sites": float(np.mean(pos_v == 1)),
         "micro_auroc": micro_auroc,
         "micro_auprc": micro_auprc,
@@ -446,6 +463,7 @@ def paired_substrate_cluster_bootstrap(
     substrate_genes: Sequence[str],
     n_boot: int = 2_000,
     seed: int = SEED,
+    exclude_pair_mask: np.ndarray | None = None,
 ) -> dict[str, dict[str, float]]:
     """
     Paired substrate-gene cluster bootstrap (`B = 2,000`, `SEED = 20261213`) for
@@ -453,10 +471,16 @@ def paired_substrate_cluster_bootstrap(
     independent across resamples.
     """
     truth = np.asarray(true_mask, dtype=bool)
+    excl = (
+        (np.asarray(exclude_pair_mask, dtype=bool) & (~truth))
+        if exclude_pair_mask is not None
+        else np.zeros_like(truth, dtype=bool)
+    )
     valid = truth.sum(axis=1) > 0
     sa = np.asarray(scores_a, dtype=np.float64)[valid]
     sb = np.asarray(scores_b, dtype=np.float64)[valid]
     tr = truth[valid]
+    ex = excl[valid]
     genes = np.asarray(list(substrate_genes), dtype=str)[valid]
     nv, n_k = sa.shape
 
@@ -465,19 +489,23 @@ def paired_substrate_cluster_bootstrap(
     mr_b = np.empty(nv, dtype=np.float64)
     ap_a = np.empty(nv, dtype=np.float64)
     ap_b = np.empty(nv, dtype=np.float64)
+    ks10 = np.arange(1, 11, dtype=np.float64)
     for i in range(nv):
-        ra = stats.rankdata(-sa[i], method="average")
-        rb = stats.rankdata(-sb[i], method="average")
-        mr_a[i] = float(np.min(ra[tr[i]]))
-        mr_b[i] = float(np.min(rb[tr[i]]))
-        yi = tr[i].astype(np.int32)
-        ap_a[i] = float(average_precision_score(yi, sa[i]))
-        ap_b[i] = float(average_precision_score(yi, sb[i]))
+        ki = ~ex[i]
+        ra = stats.rankdata(-sa[i, ki], method="average")
+        rb = stats.rankdata(-sb[i, ki], method="average")
+        mr_a[i] = float(np.min(ra[tr[i, ki]]))
+        mr_b[i] = float(np.min(rb[tr[i, ki]]))
+        yi = tr[i, ki].astype(np.int32)
+        ap_a[i] = float(average_precision_score(yi, sa[i, ki]))
+        ap_b[i] = float(average_precision_score(yi, sb[i, ki]))
 
     top5_a = (mr_a <= 5.0).astype(np.float64)
     top5_b = (mr_b <= 5.0).astype(np.float64)
     top1_a = (mr_a <= 1.0).astype(np.float64)
     top1_b = (mr_b <= 1.0).astype(np.float64)
+    aucdf10_a = np.mean(mr_a[:, None] <= ks10[None, :], axis=1)
+    aucdf10_b = np.mean(mr_b[:, None] <= ks10[None, :], axis=1)
 
     # Group site indices by substrate_gene
     uniq_genes = sorted(set(genes.tolist()))
@@ -488,7 +516,9 @@ def paired_substrate_cluster_bootstrap(
     deltas: dict[str, np.ndarray] = {
         "delta_top1_recall": np.empty(n_boot, dtype=np.float64),
         "delta_top5_recall": np.empty(n_boot, dtype=np.float64),
+        "delta_auCDF@10": np.empty(n_boot, dtype=np.float64),
         "delta_mean_site_auprc": np.empty(n_boot, dtype=np.float64),
+        "delta_micro_auprc": np.empty(n_boot, dtype=np.float64),
         "delta_mtkr": np.empty(n_boot, dtype=np.float64),
     }
 
@@ -497,13 +527,25 @@ def paired_substrate_cluster_bootstrap(
         idx = np.concatenate([gene_to_idx[g] for g in draw])
         deltas["delta_top1_recall"][b] = float(np.mean(top1_a[idx] - top1_b[idx]))
         deltas["delta_top5_recall"][b] = float(np.mean(top5_a[idx] - top5_b[idx]))
+        deltas["delta_auCDF@10"][b] = float(np.mean(aucdf10_a[idx] - aucdf10_b[idx]))
         deltas["delta_mean_site_auprc"][b] = float(np.mean(ap_a[idx] - ap_b[idx]))
+        kb = (~ex[idx]).ravel()
+        y_b = tr[idx].ravel().astype(np.int32)[kb]
+        deltas["delta_micro_auprc"][b] = float(
+            average_precision_score(y_b, sa[idx].ravel()[kb]) - average_precision_score(y_b, sb[idx].ravel()[kb])
+        )
         deltas["delta_mtkr"][b] = float(np.median(mr_a[idx]) - np.median(mr_b[idx]))
 
+    k_all = (~ex).ravel()
+    y_all = tr.ravel().astype(np.int32)[k_all]
     point = {
         "delta_top1_recall": float(np.mean(top1_a - top1_b)),
         "delta_top5_recall": float(np.mean(top5_a - top5_b)),
+        "delta_auCDF@10": float(np.mean(aucdf10_a - aucdf10_b)),
         "delta_mean_site_auprc": float(np.mean(ap_a - ap_b)),
+        "delta_micro_auprc": float(
+            average_precision_score(y_all, sa.ravel()[k_all]) - average_precision_score(y_all, sb.ravel()[k_all])
+        ),
         "delta_mtkr": float(np.median(mr_a) - np.median(mr_b)),
     }
     summary: dict[str, dict[str, float]] = {}
@@ -542,6 +584,7 @@ def load_benchmarkin_st_perturbations(
     j_meta = _read_rda(benchmarkin_dir / "hijaziMeta.rda")
 
     meta_rows: list[dict[str, Any]] = []
+    seen_meta_pairs: set[tuple[str, str]] = set()
     for ds_name, mdf, ddf in [("hernandez", h_meta, h_data), ("hijazi", j_meta, j_data)]:
         avail_cols = set(ddf.columns)
         for _, r in mdf.iterrows():
@@ -549,22 +592,30 @@ def load_benchmarkin_st_perturbations(
             if cid not in avail_cols:
                 continue
             cls = str(r.get("class", "")).strip()
-            if "Serine/Threonine" not in cls:
+            # HB-2: Retain both Serine/Threonine AND Dual-specificity targets inside AFK 372
+            if ("Serine/Threonine" not in cls) and ("Dual-specificity" not in cls):
                 continue
-            target = str(r.get("target", "")).strip().upper()
-            k_acc = afk_name_to_acc.get(target)
-            if k_acc is None:
-                continue
-            meta_rows.append(
-                {
-                    "dataset": ds_name,
-                    "perturbation_id": f"{ds_name}::{cid}",
-                    "raw_col": cid,
-                    "target_kinase_name": target,
-                    "target_kinase_accession": k_acc,
-                    "sign": float(r.get("sign", -1.0)),
-                }
-            )
+            raw_target = str(r.get("target", "")).strip()
+            # HB-2: Split semicolon-delimited multi-target perturbations (e.g., AKT1;AKT3 in hijaziMeta)
+            for tok in raw_target.split(";"):
+                target = tok.strip().upper()
+                k_acc = afk_name_to_acc.get(target)
+                if k_acc is None:
+                    continue
+                pid = f"{ds_name}::{cid}"
+                if (pid, k_acc) in seen_meta_pairs:
+                    continue
+                seen_meta_pairs.add((pid, k_acc))
+                meta_rows.append(
+                    {
+                        "dataset": ds_name,
+                        "perturbation_id": pid,
+                        "raw_col": cid,
+                        "target_kinase_name": target,
+                        "target_kinase_accession": k_acc,
+                        "sign": float(r.get("sign", -1.0)),
+                    }
+                )
 
     meta_pl = pl.DataFrame(meta_rows)
 
@@ -572,7 +623,8 @@ def load_benchmarkin_st_perturbations(
     site_re = re.compile(r"^([ST])(\d+)$")
     dfs_out: list[pd.DataFrame] = []
     for ds_name, ddf in [("hernandez", h_data), ("hijazi", j_data)]:
-        ds_cols = [r["raw_col"] for r in meta_rows if r["dataset"] == ds_name]
+        # HB-2: Deduplicate raw_col so multi-target perturbations NEVER create duplicate columns in pert_df!
+        ds_cols = list(dict.fromkeys(r["raw_col"] for r in meta_rows if r["dataset"] == ds_name))
         if not ds_cols:
             continue
         ids = ddf["ID"].astype(str).tolist()
@@ -691,3 +743,89 @@ def evaluate_benchmarkin_perturbation_auroc(
             "auprc": pl.Float64,
         },
     )
+
+
+def evaluate_signor4_post_may2023_stratum4a(
+    signor4_df: pl.DataFrame,
+    scores: np.ndarray,
+    site_keys: Sequence[tuple[str, int, str]],
+    kinase_accessions: Sequence[str],
+    cutoff_ym: str = "2023-05",
+) -> dict[str, Any]:
+    """
+    Stratum 4a temporal micro-check: filter `SIGNOR 4.0` human S/T pairs strictly after
+    `cutoff_ym` (post-May 2023, AFK training cutoff), evaluate Top-1 / Top-5 / Top-10 hit
+    rates with exact Clopper-Pearson 95% CIs (flagged as low-power temporal micro-audit).
+    """
+    date_col = None
+    for cand in ("publication_date", "curated_date", "date", "pmid_date"):
+        if cand in signor4_df.columns:
+            date_col = cand
+            break
+
+    s_to_row = {k: i for i, k in enumerate(site_keys)}
+    k_to_col = {k: j for j, k in enumerate(kinase_accessions)}
+
+    matched_rows: list[tuple[int, int]] = []
+    for r in signor4_df.iter_rows(named=True):
+        if date_col is not None:
+            dval = str(r.get(date_col) or "").strip()
+            if not dval or dval[:7] <= cutoff_ym:
+                continue
+        else:
+            # Fallback: if SIGNOR TSV carries PMIDs only, filter high PMIDs (>= 37200000 ~ post-May 2023)
+            pmid_raw = str(r.get("pmid") or "").strip()
+            try:
+                if int(pmid_raw) < 37200000:
+                    continue
+            except ValueError:
+                continue
+        sa = r.get("substrate_accession")
+        ka = r.get("kinase_accession")
+        rn = r.get("residue_number")
+        rt = str(r.get("residue_type") or "").upper()
+        if sa is None or ka is None or rn is None or rt not in ("S", "T"):
+            continue
+        ri = s_to_row.get((str(sa), int(rn), rt))
+        cj = k_to_col.get(str(ka))
+        if ri is not None and cj is not None:
+            matched_rows.append((ri, cj))
+
+    matched_rows = sorted(set(matched_rows))
+    n_pairs = len(matched_rows)
+    if n_pairs == 0:
+        return {
+            "n_post_may2023_pairs_in_cohort": 0,
+            "top1_hits": 0,
+            "top5_hits": 0,
+            "top10_hits": 0,
+            "top1_ci95": [np.nan, np.nan],
+            "top5_ci95": [np.nan, np.nan],
+            "top10_ci95": [np.nan, np.nan],
+            "is_low_power_micro_audit": True,
+        }
+
+    t1 = t5 = t10 = 0
+    for ri, cj in matched_rows:
+        ranks = stats.rankdata(-scores[ri], method="average")
+        rk = float(ranks[cj])
+        if rk <= 1.0:
+            t1 += 1
+        if rk <= 5.0:
+            t5 += 1
+        if rk <= 10.0:
+            t10 += 1
+
+    return {
+        "n_post_may2023_pairs_in_cohort": n_pairs,
+        "top1_hits": t1,
+        "top1_rate": float(t1 / n_pairs),
+        "top1_ci95": list(clopper_pearson_ci(t1, n_pairs)),
+        "top5_hits": t5,
+        "top5_rate": float(t5 / n_pairs),
+        "top5_ci95": list(clopper_pearson_ci(t5, n_pairs)),
+        "top10_hits": t10,
+        "top10_rate": float(t10 / n_pairs),
+        "top10_ci95": list(clopper_pearson_ci(t10, n_pairs)),
+        "is_low_power_micro_audit": True,
+    }

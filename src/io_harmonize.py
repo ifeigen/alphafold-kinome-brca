@@ -75,77 +75,140 @@ JOHNSON_ORTHOLOG_TO_HUMAN_UNIPROT: dict[str, tuple[str, str]] = {
 }
 
 # Blocker 4: Explicit GPS 6.0 legacy kinase aliases (human/mouse Table S5) -> UniProt
-GPS6_LEGACY_KINASE_ALIASES: dict[str, str] = {
-    "CDC2": "P06493",      # CDK1
-    "CDK1": "P06493",
-    "PKACA": "P17612",     # PRKACA
-    "PKACB": "P22694",     # PRKACB
-    "PKACG": "P22612",     # PRKACG
-    "ERK1": "P27361",      # MAPK3
-    "ERK2": "P28482",      # MAPK1
-    "CK2A1": "P68400",     # CSNK2A1
-    "CK2A2": "P19784",     # CSNK2A2
-    "CK1A": "P48729",      # CSNK1A1
-    "CK1D": "P48730",      # CSNK1D
-    "CK1E": "P49674",      # CSNK1E
-    "ATPK1": "P23443",     # RPS6KB1 (p70S6K1)
-    "P70S6K": "P23443",
-    "P70S6KB": "Q9UBS0",   # RPS6KB2
-    "P38A": "Q16539",      # MAPK14
-    "P38B": "Q15759",      # MAPK11
-    "P38D": "O15264",      # MAPK13
-    "P38G": "P53778",      # MAPK12
-    "JNK1": "P45983",      # MAPK8
-    "JNK2": "P45984",      # MAPK9
-    "JNK3": "P53779",      # MAPK10
-    "DNAPK": "P78527",     # PRKDC
-    "DNA-PK": "P78527",
-    "PDK1": "O15530",      # PDPK1 in GPS/PSP convention
-    "PDHK1": "Q15118",     # PDK1
-    "IKKA": "O15111",      # CHUK
-    "IKKB": "O14920",      # IKBKB
-    "IKKE": "Q14164",      # IKBKE
-    "AMPKA1": "Q13131",    # PRKAA1
-    "AMPKA2": "P54646",    # PRKAA2
-    "PKCA": "P17252",      # PRKCA
-    "PKCB": "P05771",      # PRKCB
-    "PRKCB ISOFORM BETA-I": "P05771",
-    "PRKCB ISOFORM BETA-II": "P05771",
-    "PKCD": "Q05655",      # PRKCD
-    "PKCE": "Q02156",      # PRKCE
-    "PKCG": "P05129",      # PRKCG
-    "PKCH": "P24723",      # PRKCH
-    "PKCI": "P41743",      # PRKCI
-    "PKCT": "Q04759",      # PRKCQ
-    "PKCZ": "Q05513",      # PRKCZ
-    "PKG1": "Q13976",      # PRKG1
-    "PKG2": "Q13237",      # PRKG2
-    "AURA": "O14965",      # AURKA
-    "AURB": "Q96GD4",      # AURKB
-    "AURC": "Q9UQB9",      # AURKC
-    "CHK1": "O14757",      # CHEK1
-    "CHK2": "O96017",      # CHEK2
-    "MEK1": "Q02750",      # MAP2K1
-    "MEK2": "P36507",      # MAP2K2
-    "LKB1": "Q15831",      # STK11
-    "TAK1": "O43318",      # MAP3K7
-    "ASK1": "Q99683",      # MAP3K5
-    "MST1": "Q13043",      # STK4
-    "MST2": "Q13188",      # STK3
-    "MST3": "Q9Y6E0",      # STK24
-    "MST4": "Q9P289",      # STK26
-    "ZAK": "Q9NYL2",       # MAP3K20
-    "PRP4": "Q13523",      # PRPF4B
-    "PRP4K": "Q13523",
-    "CAMK2A": "Q9UQM7",
-    "CAMK2B": "Q13554",
-    "CAMK2D": "Q13557",
-    "CAMK2G": "Q13555",
-    "GSK3A": "P49840",
-    "GSK3B": "P49841",
-    "MTOR": "P42345",
-    "FRAP1": "P42345",
-    "CRAF": "P04049",      # RAF1
+GPS6_LEGACY_KINASE_ALIASES: dict[str, tuple[str, ...]] = {
+    "CDC2": ("P06493",),      # CDK1
+    "CDK1": ("P06493",),
+    "PKACA": ("P17612",),     # PRKACA
+    "PKACB": ("P22694",),     # PRKACB
+    "PKACG": ("P22612",),     # PRKACG
+    "YPKA": ("P17612",),      # PRKACA
+    "ERK1": ("P27361",),      # MAPK3
+    "ERK2": ("P28482",),      # MAPK1
+    "ERK3": ("Q16659",),      # MAPK6
+    "ERK4": ("P31152",),      # MAPK4
+    "CK2": ("P68400", "P19784"),  # CSNK2A1, CSNK2A2
+    "CK2A1": ("P68400",),     # CSNK2A1
+    "CK2A2": ("P19784",),     # CSNK2A2
+    "CK1A": ("P48729",),      # CSNK1A1
+    "CK1D": ("P48730",),      # CSNK1D
+    "CK1E": ("P49674",),      # CSNK1E
+    "ATPK1": ("P23443",),     # RPS6KB1 (p70S6K1)
+    "P70S6K": ("P23443",),
+    "P70S6KB": ("Q9UBS0",),   # RPS6KB2
+    "RSK1": ("Q15418",),      # RPS6KA1
+    "P38A": ("Q16539",),      # MAPK14
+    "P38B": ("Q15759",),      # MAPK11
+    "P38D": ("O15264",),      # MAPK13
+    "P38G": ("P53778",),      # MAPK12
+    "JNK1": ("P45983",),      # MAPK8
+    "JNK2": ("P45984",),      # MAPK9
+    "JNK3": ("P53779",),      # MAPK10
+    "DNAPK": ("P78527",),     # PRKDC
+    "DNA-PK": ("P78527",),
+    "PDK1": ("O15530",),      # PDPK1 in GPS/PSP convention
+    "PDHK1": ("Q15118",),     # PDK1
+    "PDHK2": ("Q15119",),     # PDK2
+    "PDHK3": ("Q15120",),     # PDK3
+    "IKKA": ("O15111",),      # CHUK
+    "IKKB": ("O14920",),      # IKBKB
+    "IKKE": ("Q14164",),      # IKBKE
+    "AMPKA1": ("Q13131",),    # PRKAA1
+    "AMPKA2": ("P54646",),    # PRKAA2
+    "PKCA": ("P17252",),      # PRKCA
+    "PKCB": ("P05771",),      # PRKCB
+    "PKCB1": ("P05771",),     # PRKCB isoform I
+    "PKCB2": ("P05771",),     # PRKCB isoform II
+    "PRKCB ISOFORM BETA-I": ("P05771",),
+    "PRKCB ISOFORM BETA-II": ("P05771",),
+    "PKCD": ("Q05655",),      # PRKCD
+    "PKCE": ("Q02156",),      # PRKCE
+    "PKCG": ("P05129",),      # PRKCG
+    "PKCH": ("P24723",),      # PRKCH
+    "PKCI": ("P41743",),      # PRKCI
+    "PKCT": ("Q04759",),      # PRKCQ
+    "PKCZ": ("Q05513",),      # PRKCZ
+    "PKD3": ("O94806",),      # PRKD3
+    "PKG1": ("Q13976",),      # PRKG1
+    "PKG1A": ("Q13976",),     # PRKG1 isoform alpha
+    "PKG1B": ("Q13976",),     # PRKG1 isoform beta
+    "PKG2": ("Q13237",),      # PRKG2
+    "CGK2": ("Q13237",),      # PRKG2
+    "AURA": ("O14965",),      # AURKA
+    "AURB": ("Q96GD4",),      # AURKB
+    "AURC": ("Q9UQB9",),      # AURKC
+    "CHK1": ("O14757",),      # CHEK1
+    "CHK2": ("O96017",),      # CHEK2
+    "MEK1": ("Q02750",),      # MAP2K1
+    "MEK2": ("P36507",),      # MAP2K2
+    "LKB1": ("Q15831",),      # STK11
+    "TAK1": ("O43318",),      # MAP3K7
+    "ASK1": ("Q99683",),      # MAP3K5
+    "LZK": ("O43283",),       # MAP3K13
+    "MST1": ("Q13043",),      # STK4
+    "MST2": ("Q13188",),      # STK3
+    "MST3": ("Q9Y6E0",),      # STK24
+    "MST4": ("Q9P289",),      # STK26
+    "ZAK": ("Q9NYL2",),       # MAP3K20
+    "PRP4": ("Q13523",),      # PRPF4B
+    "PRP4K": ("Q13523",),
+    "CAMK2A": ("Q9UQM7",),
+    "CAMK2B": ("Q13554",),
+    "CAMK2D": ("Q13557",),
+    "CAMK2G": ("Q13555",),
+    "GSK3A": ("P49840",),
+    "GSK3B": ("P49841",),
+    "MTOR": ("P42345",),
+    "FRAP": ("P42345",),
+    "FRAP1": ("P42345",),
+    "CRAF": ("P04049",),      # RAF1
+    "BARK1": ("P25098",),     # GRK2 / ADRBK1
+    "BARK2": ("P35626",),     # GRK3 / ADRBK2
+    "GPRK4": ("P32298",),     # GRK4
+    "GPRK5": ("P34947",),     # GRK5
+    "GPRK6": ("P43250",),     # GRK6
+    "GPRK7": ("Q8WTQ7",),     # GRK7
+    "RHOK": ("Q15835",),      # GRK1
+    "BUBR1": ("O60566",),     # BUB1B
+    "MPS1": ("P33981",),      # TTK
+    "SGK496": ("Q86YV6",),    # MYLK4
+    "PEK": ("Q9NZJ5",),       # EIF2AK3
+    "MSSK1": ("Q9UPE1",),     # SRPK3
+    "ALK1": ("P37023",),      # ACVRL1
+    "ACTR2B": ("Q13705",),    # ACVR2B
+    "CRK7": ("Q9NYV4",),      # CDK12
+    "CHED": ("Q14004",),      # CDK13
+    "PFTAIRE1": ("O94921",),  # CDK14
+    "PFTAIRE2": ("Q96Q40",),  # CDK15
+    "PCTAIRE1": ("Q00536",),  # CDK16
+    "PCTAIRE3": ("Q07002",),  # CDK18
+    "CCRK": ("Q8IZL9",),      # CDK20
+    "CDK11": ("Q9BWU1", "P21127", "Q9UQ88"),  # CDK19 (CycC partner) + CDK11B/A
+    "DRAK2": ("O94768",),     # STK17B
+    "ALPHAK1": ("Q96QP1",),   # ALPK1
+    "LMR2": ("Q8IWU2",),      # LMTK2
+    "G11": ("P49842",),       # STK19
+    "HH498": ("Q59H18",),     # TNNI3K (W-NEW-6)
+}
+
+# W-8: Renamed historical UniProt entry names in Sugiyama 2019 TableS2 -> current canonical UniProt accession
+SUGIYAMA_LEGACY_ENTRY_TO_ACC: dict[str, str] = {
+    "GRP75_HUMAN": "P38646",  # HSPA9
+    "TBB2C_HUMAN": "P68371",  # TUBB4B
+    "SPTA2_HUMAN": "Q13813",  # SPTAN1
+    "DHSA_HUMAN": "P31040",   # SDHA
+    "SUGT1_HUMAN": "Q9Y2Z0",  # SUGT1
+    "UAP56_HUMAN": "Q13838",  # DDX39B
+    "TBB4_HUMAN": "P04350",   # TUBB4A
+    "MST4_HUMAN": "Q9P289",   # STK26
+    "PRP4B_HUMAN": "Q13523",  # PRPF4B
+    "ICK_HUMAN": "Q9UPZ9",    # CILK1
+    "STK6_HUMAN": "O14965",   # AURKA
+    "DHSB_HUMAN": "P21912",   # SDHB
+    "PAK7_HUMAN": "Q9P286",   # PAK5
+    "CALM_HUMAN": "P0DP23",   # CALM1
+    "HBXIP_HUMAN": "O43504",  # LAMTOR5
+    "LAP2_HUMAN": "P42166",   # TMPO
+    "MLL1_HUMAN": "Q03164",   # KMT2A
 }
 
 # Blocker 4: Explicit GPS 6.0 `-family` / `-subfamily` -> AFK kinase_family or gene-prefix rules
@@ -382,7 +445,8 @@ def load_cptac_mrna_linear_fpkm(
         Audit table of all 372 AFK kinases showing exact mRNA column match & expression stats.
     """
     raw = _read_tar_tsv(tar_path, "data_mrna_seq_fpkm.txt")
-    raw["Hugo_Symbol"] = raw["Hugo_Symbol"].astype(str).str.strip()
+    # HB-7: Uppercase gene symbols consistently across mRNA, global protein, and phosphosite tables
+    raw["Hugo_Symbol"] = raw["Hugo_Symbol"].astype(str).str.strip().str.upper()
     sample_cols = [c for c in raw.columns if c != "Hugo_Symbol"]
 
     # Collapse any rare duplicate symbols deterministically by median in log2 space before inversion
@@ -450,7 +514,8 @@ def load_cptac_protein_abundance(
     """
     raw = _read_tar_tsv(tar_path, "data_protein_quantification.txt")
     ref_parts = raw["Composite.Element.REF"].astype(str).str.split("|", n=1, expand=True)
-    gene_series = ref_parts[0].str.strip()
+    # HB-7: Uppercase gene symbols consistently so mixed-case genes (e.g., C10orf88, FAM... ) join cleanly
+    gene_series = ref_parts[0].str.strip().str.upper()
     refseq_series = ref_parts[1].str.strip() if ref_parts.shape[1] > 1 else pd.Series("", index=raw.index)
     sample_cols = [c for c in raw.columns if c != "Composite.Element.REF"]
 
@@ -672,6 +737,10 @@ def harmonize_cptac_phosphosites(
     site_meta_df = pl.DataFrame(records, schema=site_meta_schema)
     quant_df = raw.set_index("ENTITY_STABLE_ID")[sample_cols].astype(np.float32)
 
+    if afk_checksums:
+        unreviewed_in_afk = sum(1 for a in afk_checksums if a not in uniprot_index.acc_to_md5)
+        md5_stats["afk_checksums_unreviewed_absent_from_swissprot"] = int(unreviewed_in_afk)
+
     attrition = {
         "total_cptac_phospho_rows": int(len(raw)),
         "pdc000121_refseq_sites_loaded": len(pdc_sites),
@@ -684,6 +753,44 @@ def harmonize_cptac_phosphosites(
         "md5_verification": md5_stats,
     }
     return site_meta_df, quant_df, attrition
+
+
+def deduplicate_cptac_uniprot_sites(
+    site_meta_df: pl.DataFrame,
+    quant_df: pd.DataFrame,
+) -> tuple[pl.DataFrame, pd.DataFrame, int]:
+    """
+    Gate V2 W-2 deterministic collapsing of duplicate `(uniprot_accession, residue_number,
+    residue_type)` coordinates across localized `1_1` S/T rows (`55` duplicates in CPTAC-BRCA).
+    Keeps the peptide with the highest non-missing tumor count (deterministic tie-break on
+    lexicographically smallest `entity_stable_id`). Non-`1_1` / unmapped rows are untouched.
+    """
+    st_11 = site_meta_df.filter(
+        pl.col("is_localized_single") & pl.col("is_st") & pl.col("uniprot_accession").is_not_null()
+    )
+    if st_11.height == 0:
+        return site_meta_df, quant_df, 0
+
+    non_na_counts = quant_df.notna().sum(axis=1).to_dict()
+    best_by_coord: dict[tuple[str, int, str], tuple[int, str]] = {}
+    for r in st_11.iter_rows(named=True):
+        eid = str(r["entity_stable_id"])
+        coord = (str(r["uniprot_accession"]), int(r["residue_number"]), str(r["residue_type"]).upper())
+        cnt = int(non_na_counts.get(eid, 0))
+        cur = best_by_coord.get(coord)
+        # Higher non-missing count wins; deterministic tie-break on smaller entity_stable_id
+        if cur is None or cnt > cur[0] or (cnt == cur[0] and eid < cur[1]):
+            best_by_coord[coord] = (cnt, eid)
+
+    winners = {v[1] for v in best_by_coord.values()}
+    all_st_ids = set(st_11["entity_stable_id"].to_list())
+    dropped_ids = all_st_ids - winners
+    if not dropped_ids:
+        return site_meta_df, quant_df, 0
+
+    dedup_meta = site_meta_df.filter(~pl.col("entity_stable_id").is_in(list(dropped_ids)))
+    dedup_quant = quant_df.loc[~quant_df.index.isin(dropped_ids)]
+    return dedup_meta, dedup_quant, len(dropped_ids)
 
 
 def build_johnson303_uniprot_map(
@@ -911,26 +1018,44 @@ def _expand_gps6_kinase_label(
     johnson_name_to_acc: dict[str, str],
     uniprot_index: UniProtIndex,
 ) -> list[str]:
-    """Deterministically expand a GPS 6.0 kinase alias or `-family`/`-subfamily` to AFK UniProt IDs."""
-    key = label.strip().upper()
-    if not key:
+    """
+    Deterministically expand a GPS 6.0 / Sugiyama 2019 kinase alias, complex (`/subunit`),
+    mutant (`[V600E]`), isoform, or `-family`/`-subfamily` label to canonical UniProt IDs.
+    """
+    raw_key = label.strip().upper()
+    if not raw_key:
         return []
-    # 1. Explicit family/subfamily expansion (Blocker 4)
-    if key in GPS6_FAMILY_PREFIX_RULES:
-        accs = [afk_name_to_acc[g] for g in GPS6_FAMILY_PREFIX_RULES[key] if g in afk_name_to_acc]
-        return sorted(set(accs))
-    # 2. Explicit legacy alias map
-    if key in GPS6_LEGACY_KINASE_ALIASES:
-        return [GPS6_LEGACY_KINASE_ALIASES[key]]
-    # 3. Direct AFK kinase_name match
-    if key in afk_name_to_acc:
-        return [afk_name_to_acc[key]]
-    # 4. Johnson 303 author-verified synonym map
-    if key in johnson_name_to_acc:
-        return [johnson_name_to_acc[key]]
-    # 5. UniProt canonical gene symbol fallback
-    if key in uniprot_index.gene_to_accs:
-        return [uniprot_index.gene_to_accs[key][0]]
+
+    # Build candidate normalized keys: exact -> strip /subunit -> strip [mutant] -> strip ISOFORM ...
+    cand_keys: list[str] = [raw_key]
+    no_sub = raw_key.split("/", 1)[0].strip()
+    if no_sub and no_sub not in cand_keys:
+        cand_keys.append(no_sub)
+    no_mut = re.sub(r"\[[^\]]*\]", "", no_sub).strip()
+    if no_mut and no_mut not in cand_keys:
+        cand_keys.append(no_mut)
+    no_iso = re.sub(r"\s+ISOFORM\b.*$", "", no_mut).strip()
+    if no_iso and no_iso not in cand_keys:
+        cand_keys.append(no_iso)
+
+    for key in cand_keys:
+        # 1. Explicit family/subfamily expansion (Blocker 4)
+        if key in GPS6_FAMILY_PREFIX_RULES:
+            accs = [afk_name_to_acc[g] for g in GPS6_FAMILY_PREFIX_RULES[key] if g in afk_name_to_acc]
+            if accs:
+                return sorted(set(accs))
+        # 2. Explicit legacy alias map (returns 1+ canonical UniProt accessions, e.g. CK2 -> CSNK2A1/2)
+        if key in GPS6_LEGACY_KINASE_ALIASES:
+            return list(GPS6_LEGACY_KINASE_ALIASES[key])
+        # 3. Direct AFK kinase_name match
+        if key in afk_name_to_acc:
+            return [afk_name_to_acc[key]]
+        # 4. Johnson 303 author-verified synonym map
+        if key in johnson_name_to_acc:
+            return [johnson_name_to_acc[key]]
+        # 5. UniProt canonical gene symbol fallback
+        if key in uniprot_index.gene_to_accs:
+            return [uniprot_index.gene_to_accs[key][0]]
     return []
 
 
@@ -1087,25 +1212,47 @@ def load_sugiyama2019_exclusions(
         n_st_raw += 1
 
         sub_acc = uniprot_index.entry_to_acc.get(sub_entry)
+        # W-8 fallback for renamed UniProt entry names (verified against residue at pos)
+        if sub_acc is None and sub_entry in SUGIYAMA_LEGACY_ENTRY_TO_ACC:
+            cand_acc = SUGIYAMA_LEGACY_ENTRY_TO_ACC[sub_entry]
+            if uniprot_index.verify_residue(cand_acc, pos, aa):
+                sub_acc = cand_acc
+        if sub_acc is None and sub_entry.endswith("_HUMAN"):
+            prefix = sub_entry[:-6]
+            for cand_acc in uniprot_index.gene_to_accs.get(prefix, []):
+                if uniprot_index.verify_residue(cand_acc, pos, aa):
+                    sub_acc = cand_acc
+                    break
         if sub_acc is not None:
             n_sub_mapped += 1
 
         k_accs = _expand_gps6_kinase_label(k_raw, afk_name_to_acc, johnson_name_to_acc, uniprot_index)
-        k_acc = k_accs[0] if k_accs else None
-        if k_acc is not None:
+        if k_accs:
             n_kin_mapped += 1
-
-        out_rows.append(
-            {
-                "kinase_type": k_type,
-                "kinase_raw": k_raw,
-                "kinase_accession": k_acc,
-                "substrate_entry_name": sub_entry,
-                "substrate_accession": sub_acc,
-                "residue_type": aa,
-                "residue_number": pos,
-            }
-        )
+            for k_acc in k_accs:
+                out_rows.append(
+                    {
+                        "kinase_type": k_type,
+                        "kinase_raw": k_raw,
+                        "kinase_accession": k_acc,
+                        "substrate_entry_name": sub_entry,
+                        "substrate_accession": sub_acc,
+                        "residue_type": aa,
+                        "residue_number": pos,
+                    }
+                )
+        else:
+            out_rows.append(
+                {
+                    "kinase_type": k_type,
+                    "kinase_raw": k_raw,
+                    "kinase_accession": None,
+                    "substrate_entry_name": sub_entry,
+                    "substrate_accession": sub_acc,
+                    "residue_type": aa,
+                    "residue_number": pos,
+                }
+            )
     wb.close()
 
     df = pl.DataFrame(

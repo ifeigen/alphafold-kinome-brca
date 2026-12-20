@@ -191,10 +191,11 @@ def run_decoupled_patient_bootstrap_q2c(
             lo, hi = np.percentile(fin_c, [2.5, 97.5])
             ci_lo[j] = float(lo)
             ci_hi[j] = float(hi)
-            freq_sig[j] = float(np.mean(np.abs(fin_c) >= z_sig_threshold))
+            # Gate V2 W-11: divide selection frequency strictly by n_boot (dropped draws count as unselected)
+            freq_sig[j] = float(np.sum(np.abs(fin_c) >= z_sig_threshold) / float(n_boot))
             obs_sign = 1.0 if z_obs[j] >= 0.0 else -1.0
             freq_sign_consistent[j] = float(
-                np.mean((np.abs(fin_c) >= z_sig_threshold) & (np.sign(fin_c) == obs_sign))
+                np.sum((np.abs(fin_c) >= z_sig_threshold) & (np.sign(fin_c) == obs_sign)) / float(n_boot)
             )
 
     tier1_stable = eligible & (freq_sign_consistent >= tier1_freq_threshold)

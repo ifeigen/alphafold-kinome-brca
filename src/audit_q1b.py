@@ -163,10 +163,11 @@ def audit_pu_aware_calibration(
         )
 
     valid_tiers = [r for r in tier_rows if r["n_sites"] > 0]
-    if len(valid_tiers) >= 3:
+    tier_top1_vals = [float(r["top1_hit_rate"]) for r in valid_tiers]
+    if len(valid_tiers) >= 3 and len(set(tier_top1_vals)) >= 2:
         rho_mono, p_mono = stats.spearmanr(
             [r["tier_rank"] for r in valid_tiers],
-            [r["top1_hit_rate"] for r in valid_tiers],
+            tier_top1_vals,
         )
     else:
         rho_mono, p_mono = np.nan, np.nan

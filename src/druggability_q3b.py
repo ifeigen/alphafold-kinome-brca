@@ -132,10 +132,18 @@ def fetch_chembl_target_for_uniprot(
     return ids[0] if ids else None
 
 
+def _clean_opt_str(val: Any) -> str | None:
+    """Gate V2 W-9: convert pandas NaN / empty strings cleanly to None (never literal 'NaN'!)."""
+    if val is None or pd.isna(val):
+        return None
+    s = str(val).strip()
+    return s if s and s.lower() != "nan" else None
+
+
 def fetch_chembl_activities_for_target(
     target_chembl_id: str,
     max_nm: float = 1000.0,
-    max_pages: int = 5,
+    max_pages: int | None = None,
     cache_dir: Path = CACHE_DIR / "chembl",
     allow_network: bool = True,
 ) -> list[dict[str, Any]]:
@@ -144,8 +152,10 @@ def fetch_chembl_activities_for_target(
     Retrieves human single-protein `Ki`/`IC50`/`Kd` records with `standard_units == 'nM'`,
     `standard_value <= max_nm`, and `standard_relation in {'=', '<', '<='}`, preserving
     left-censored potent hits (`pchembl_value is None`) explicitly tagged `is_left_censored=True`.
+    Paginates to completion when `max_pages is None` (zero silent pagination truncation!).
     """
-    cache_file = cache_dir / f"activities_{target_chembl_id}_lte{int(max_nm)}.json"
+    page_tag = "all" if max_pages is None else f"p{int(max_pages)}"
+    cache_file = cache_dir / f"activities_{target_chembl_id}_lte{int(max_nm)}_{page_tag}.json"
     if cache_file.exists():
         raw_acts = json.loads(cache_file.read_text(encoding="utf-8"))
     elif not allow_network:
@@ -154,7 +164,8 @@ def fetch_chembl_activities_for_target(
         raw_acts = []
         offset = 0
         limit = 1000
-        for _ in range(max_pages):
+        page_i = 0
+        while max_pages is None or page_i < max_pages:
             resp = requests.get(
                 f"{CHEMBL_API_BASE}/activity.json",
                 params={
@@ -171,6 +182,7 @@ def fetch_chembl_activities_for_target(
             payload = resp.json()
             batch = payload.get("activities", [])
             raw_acts.extend(batch)
+            page_i += 1
             if not payload.get("page_meta", {}).get("next") or len(batch) < limit:
                 break
             offset += limit
@@ -178,6 +190,185 @@ def fetch_chembl_activities_for_target(
         cache_file.write_text(json.dumps(raw_acts), encoding="utf-8")
 
     return filter_potent_chembl_activities(raw_acts, max_nm=max_nm)
+
+
+def fetch_chembl_human_kinome_target_ids(
+    afk_accessions: Sequence[str] | None = None,
+    cache_dir: Path = CACHE_DIR / "chembl",
+    allow_network: bool = True,
+    timeout: int = 30,
+) -> set[str]:
+    """
+    Gate V2 W-NEW-1: Resolve & disk-cache the exact set of ChEMBL `SINGLE PROTEIN`
+    `Homo sapiens` protein-kinase `target_chembl_id`s (including RTKs such as `EGFR`,
+    `KDR`, `MET`, `KIT`, `ERBB2` whose `target_pref_name` omits the word `'kinase'`,
+    while strictly excluding lipid/metabolic kinases and multi-subunit complexes).
+    """
+    cache_file = cache_dir / "human_protein_kinome_targets.json"
+    if cache_file.exists():
+        data = json.loads(cache_file.read_text(encoding="utf-8"))
+        return set(data.keys())
+    if not allow_network:
+        return set()
+
+    afk_set = {str(a).split("-")[0].strip() for a in (afk_accessions or []) if a}
+    q = (
+        'reviewed:true AND organism_id:9606 AND '
+        '(keyword:KW-0723 OR keyword:KW-0829 OR ec:2.7.10.* OR ec:2.7.11.* OR ec:2.7.12.* '
+        'OR family:"protein kinase superfamily")'
+    )
+    resp = requests.get(
+        "https://rest.uniprot.org/uniprotkb/stream",
+        params={"query": q, "format": "tsv", "fields": "accession,gene_primary,ec,protein_families"},
+        timeout=timeout,
+    )
+    resp.raise_for_status()
+    protein_kin_accs: set[str] = set(afk_set)
+    for ln in resp.text.splitlines()[1:]:
+        parts = ln.split("\t")
+        if not parts:
+            continue
+        acc = parts[0].strip()
+        ec = parts[2].strip() if len(parts) > 2 else ""
+        fam = parts[3].strip() if len(parts) > 3 else ""
+        # Exclude pure lipid / metabolic kinases (PI3K/PI4K, PKM, CHKA) outside AFK-372
+        if ("PI3/PI4-kinase" in fam or "2.7.1." in ec) and acc not in afk_set and "protein kinase superfamily" not in fam.lower():
+            continue
+        if acc:
+            protein_kin_accs.add(acc)
+
+    sorted_accs = sorted(protein_kin_accs)
+    kinome_map: dict[str, dict[str, Any]] = {}
+    for start in range(0, len(sorted_accs), 50):
+        chunk = sorted_accs[start : start + 50]
+        r2 = requests.get(
+            f"{CHEMBL_API_BASE}/target.json",
+            params={
+                "target_type": "SINGLE PROTEIN",
+                "organism": "Homo sapiens",
+                "target_components__accession__in": ",".join(chunk),
+                "limit": 200,
+            },
+            timeout=timeout,
+        )
+        r2.raise_for_status()
+        for t in r2.json().get("targets", []):
+            tid = str(t.get("target_chembl_id") or "").strip()
+            if not tid:
+                continue
+            comps = [c.get("accession") for c in t.get("target_components", []) if c.get("accession")]
+            kinome_map[tid] = {
+                "pref_name": t.get("pref_name"),
+                "accessions": comps,
+            }
+
+    cache_file.parent.mkdir(parents=True, exist_ok=True)
+    cache_file.write_text(json.dumps(kinome_map, indent=2, sort_keys=True), encoding="utf-8")
+    return set(kinome_map.keys())
+
+
+def fetch_chembl_molecule_kinome_offtargets(
+    molecule_chembl_ids: Sequence[str],
+    max_nm: float = 10000.0,
+    kinome_target_ids: set[str] | None = None,
+    cache_dir: Path = CACHE_DIR / "chembl",
+    allow_network: bool = True,
+) -> list[dict[str, Any]]:
+    """
+    Gate V2 HB-5 #7 & W-NEW-1: Query real ChEMBL human off-target kinase bioactivities (`<= max_nm` nM)
+    per candidate `molecule_chembl_id` (disk-cached per molecule) so `10x` kinome selectivity
+    is genuinely computed against exact human `SINGLE PROTEIN` protein-kinase targets
+    (`kinome_target_ids`) rather than vacuous `0` off-targets or substring `'kinase'` heuristics!
+    """
+    uniq = sorted({str(m).strip() for m in molecule_chembl_ids if m and str(m).strip()})
+    out_dir = cache_dir / "mol_offtargets"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    all_cleaned: list[dict[str, Any]] = []
+
+    for mid in uniq:
+        cf = out_dir / f"{mid}_lte{int(max_nm)}.json"
+        if cf.exists():
+            raw_acts = json.loads(cf.read_text(encoding="utf-8"))
+        elif not allow_network:
+            raw_acts = []
+        else:
+            raw_acts = []
+            offset = 0
+            limit = 1000
+            while True:
+                resp = requests.get(
+                    f"{CHEMBL_API_BASE}/activity.json",
+                    params={
+                        "molecule_chembl_id": mid,
+                        "target_organism": "Homo sapiens",
+                        "standard_type__in": "Ki,IC50,Kd",
+                        "standard_units": "nM",
+                        "standard_value__lte": max_nm,
+                        "limit": limit,
+                        "offset": offset,
+                    },
+                    timeout=30,
+                )
+                resp.raise_for_status()
+                payload = resp.json()
+                batch = payload.get("activities", [])
+                raw_acts.extend(batch)
+                if not payload.get("page_meta", {}).get("next") or len(batch) < limit:
+                    break
+                offset += limit
+            cf.write_text(json.dumps(raw_acts), encoding="utf-8")
+
+        # Gate V2 W-NEW-1: Strictly filter on exact human SINGLE PROTEIN kinome_target_ids when provided!
+        filtered_raw: list[dict[str, Any]] = []
+        for a in raw_acts:
+            tid = str(a.get("target_chembl_id") or "").strip()
+            tname = str(a.get("target_pref_name") or "").lower()
+            if kinome_target_ids is not None:
+                if tid in kinome_target_ids:
+                    filtered_raw.append(a)
+            elif "kinase" in tname:
+                filtered_raw.append(a)
+        all_cleaned.extend(filter_potent_chembl_activities(filtered_raw, max_nm=max_nm))
+    return all_cleaned
+
+
+def prefilter_clean_molecule_ids(
+    activities: Sequence[dict[str, Any]],
+    molecules_by_id: dict[str, dict[str, Any]],
+    broad_lookups: tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, dict[str, Any]]],
+    reference_controls: Sequence[str] = CLINICAL_POSITIVE_CONTROLS,
+) -> tuple[list[str], dict[str, float]]:
+    """
+    Gate V2 HB-5A: Run deterministic RDKit/route/PAINS pre-cleaning BEFORE selecting
+    molecules for off-target selectivity auditing, returning clean non-control molecule IDs
+    ordered by best potency (ascending nM) and `{mol_id: best_potency_nm}`.
+    """
+    by_ik, by_ik14, by_name = broad_lookups
+    ctrl_names = {c.strip().lower() for c in reference_controls}
+    best_nm_by_mol: dict[str, float] = {}
+    for a in activities:
+        mid = str(a["molecule_chembl_id"])
+        val = float(a["standard_value_nm"])
+        if mid not in best_nm_by_mol or val < best_nm_by_mol[mid]:
+            best_nm_by_mol[mid] = val
+
+    clean_best_nm: dict[str, float] = {}
+    for mid, best_nm in best_nm_by_mol.items():
+        mol = molecules_by_id.get(mid)
+        if mol is None:
+            continue
+        ik = str(mol.get("standard_inchi_key") or "").strip().upper()
+        pname = str(mol.get("pref_name") or "").strip()
+        pname_l = pname.lower()
+        broad = by_ik.get(ik) or (by_ik14.get(ik[:14]) if len(ik) >= 14 else None) or by_name.get(pname_l) or {}
+        if pname_l in ctrl_names or str(broad.get("broad_pert_iname") or "").strip().lower() in ctrl_names:
+            continue
+        passed, _, _ = screen_compound_rdkit_and_route({**mol, **broad})
+        if passed:
+            clean_best_nm[mid] = best_nm
+
+    ordered = [m for m, _ in sorted(clean_best_nm.items(), key=lambda kv: (kv[1], kv[0]))]
+    return ordered, clean_best_nm
 
 
 def filter_potent_chembl_activities(
@@ -213,9 +404,10 @@ def filter_potent_chembl_activities(
         except (TypeError, ValueError):
             pchembl_val = np.nan
 
-        # For exact '=' rows, enforce pchembl >= 6.0 (equivalent to <= 1000 nM)
+        # Gate V2 HB-5 #7: derive min pChEMBL dynamically from max_nm (e.g., 1000 nM -> 6.0; 10000 nM -> 5.0)
+        min_pchembl = 9.0 - math.log10(max(float(max_nm), 1e-6)) - 1e-6
         eff_pchembl = pchembl_val if np.isfinite(pchembl_val) else (9.0 - math.log10(sval))
-        if (not is_left) and eff_pchembl < 6.0 - 1e-6:
+        if (not is_left) and eff_pchembl < min_pchembl:
             continue
 
         mol_id = str(a.get("molecule_chembl_id") or "").strip()
@@ -316,26 +508,27 @@ def load_broad_hub_secondary_metadata(
     by_name: dict[str, dict[str, Any]] = {}
 
     for _, r in drugs.iterrows():
-        pname = str(r.get("pert_iname") or "").strip().lower()
-        if pname:
-            by_name[pname] = {
-                "broad_pert_iname": r.get("pert_iname"),
-                "broad_clinical_phase_2020": r.get("clinical_phase"),
-                "broad_moa": r.get("moa"),
-                "broad_target": r.get("target"),
-                "broad_disease_area": r.get("disease_area"),
-                "broad_indication": r.get("indication"),
+        pname_clean = _clean_opt_str(r.get("pert_iname"))
+        if pname_clean:
+            by_name[pname_clean.lower()] = {
+                "broad_pert_iname": pname_clean,
+                "broad_clinical_phase_2020": _clean_opt_str(r.get("clinical_phase")),
+                "broad_moa": _clean_opt_str(r.get("moa")),
+                "broad_target": _clean_opt_str(r.get("target")),
+                "broad_disease_area": _clean_opt_str(r.get("disease_area")),
+                "broad_indication": _clean_opt_str(r.get("indication")),
             }
 
     for _, r in merged.iterrows():
-        ik = str(r.get("InChIKey") or "").strip().upper()
+        ik_raw = _clean_opt_str(r.get("InChIKey"))
+        ik = ik_raw.upper() if ik_raw else ""
         info = {
-            "broad_pert_iname": r.get("pert_iname"),
-            "broad_clinical_phase_2020": r.get("clinical_phase"),
-            "broad_moa": r.get("moa"),
-            "broad_target": r.get("target"),
-            "broad_disease_area": r.get("disease_area"),
-            "broad_indication": r.get("indication"),
+            "broad_pert_iname": _clean_opt_str(r.get("pert_iname")),
+            "broad_clinical_phase_2020": _clean_opt_str(r.get("clinical_phase")),
+            "broad_moa": _clean_opt_str(r.get("moa")),
+            "broad_target": _clean_opt_str(r.get("target")),
+            "broad_disease_area": _clean_opt_str(r.get("disease_area")),
+            "broad_indication": _clean_opt_str(r.get("indication")),
         }
         if len(ik) >= 14:
             by_ik.setdefault(ik, info)
@@ -484,17 +677,22 @@ def assemble_q3b_druggability_tables(
     broad_lookups: tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, dict[str, Any]]],
     target_to_kinase_name: dict[str, str],
     all_kinome_activities: Sequence[dict[str, Any]] | None = None,
+    audited_molecule_ids: set[str] | None = None,
     reference_controls: Sequence[str] = CLINICAL_POSITIVE_CONTROLS,
     out_reference_controls_csv: Path | None = None,
 ) -> dict[str, pl.DataFrame]:
     """
-    Build clean Q3b druggability tables enforcing ALL Blocker 9 contracts:
+    Build clean Q3b druggability tables enforcing ALL Blocker 9 & Gate V2 HB-5A contracts:
       - ChEMBL (`max_phase`, `first_approval`, `InChIKey`) is PRIMARY; Broad `20200324`
         is strictly left-joined as secondary MOA/indication metadata.
       - Aggregates per `(molecule_chembl_id, target_chembl_id)` preserving best potency
         and tagging `is_left_censored` cleanly.
       - Runs deterministic RDKit + route/vet/inorganic/PAINS screening, logging every
         exclusion into `excluded_compounds_log`.
+      - When `audited_molecule_ids` is provided, stamps unqueried molecules
+        `selectivity_audited=False`, `n_offtarget_kinases_within_10x=None`,
+        `selectivity_ratio_10x=None`, `selectivity_tier='not_audited'`, and sorts them
+        strictly BELOW audited molecules (`nulls_last=True`).
       - Quarantines clinical positive controls (`lapatinib`, `tucatinib`, `capivasertib`,
         `inavolisib`, `palbociclib`, `alpelisib`) separately into `reference_controls`
         (optionally saving `data/processed/reference_controls.csv`).
@@ -548,12 +746,22 @@ def assemble_q3b_druggability_tables(
             )
             continue
 
-        sel = compute_chembl_10x_kinome_selectivity(
-            compound_id=mid,
-            primary_target_chembl_id=tid,
-            primary_potency_nm=act["standard_value_nm"],
-            kinase_activity_table=kinome_pool,
-        )
+        # Gate V2 HB-5A: NEVER stamp unqueried molecules as `selective_0_offtargets` (1.0)!
+        is_audited = audited_molecule_ids is None or (mid in audited_molecule_ids)
+        if is_audited:
+            sel = compute_chembl_10x_kinome_selectivity(
+                compound_id=mid,
+                primary_target_chembl_id=tid,
+                primary_potency_nm=act["standard_value_nm"],
+                kinase_activity_table=kinome_pool,
+            )
+            n_off_val: int | None = int(sel["n_offtarget_kinases_within_10x"])
+            ratio_val: float | None = float(sel["selectivity_ratio_10x"])
+            tier_val: str = str(sel["selectivity_tier"])
+        else:
+            n_off_val = None
+            ratio_val = None
+            tier_val = "not_audited"
 
         is_ctrl = pname_l in ctrl_names or str(broad.get("broad_pert_iname") or "").strip().lower() in ctrl_names
         rec = {
@@ -564,14 +772,16 @@ def assemble_q3b_druggability_tables(
             "standard_inchi_key": ik or None,
             "chembl_max_phase": float(mol.get("max_phase") or 0.0),
             "chembl_first_approval": mol.get("first_approval"),
+            "withdrawn_flag": bool(mol.get("withdrawn_flag", False)),
             "standard_type": act["standard_type"],
             "standard_relation": act["standard_relation"],
             "best_potency_nm": float(act["standard_value_nm"]),
             "effective_pchembl": float(act["effective_pchembl"]),
             "is_left_censored": bool(act["is_left_censored"]),
-            "n_offtarget_kinases_within_10x": int(sel["n_offtarget_kinases_within_10x"]),
-            "selectivity_ratio_10x": float(sel["selectivity_ratio_10x"]),
-            "selectivity_tier": sel["selectivity_tier"],
+            "selectivity_audited": bool(is_audited),
+            "n_offtarget_kinases_within_10x": n_off_val,
+            "selectivity_ratio_10x": ratio_val,
+            "selectivity_tier": tier_val,
             "mw": float(desc["mw"]),
             "alogp": float(desc["alogp"]),
             "tpsa": float(desc["tpsa"]),
@@ -594,11 +804,13 @@ def assemble_q3b_druggability_tables(
         "standard_inchi_key": pl.Utf8,
         "chembl_max_phase": pl.Float64,
         "chembl_first_approval": pl.Int32,
+        "withdrawn_flag": pl.Boolean,
         "standard_type": pl.Utf8,
         "standard_relation": pl.Utf8,
         "best_potency_nm": pl.Float64,
         "effective_pchembl": pl.Float64,
         "is_left_censored": pl.Boolean,
+        "selectivity_audited": pl.Boolean,
         "n_offtarget_kinases_within_10x": pl.Int32,
         "selectivity_ratio_10x": pl.Float64,
         "selectivity_tier": pl.Utf8,
@@ -619,8 +831,9 @@ def assemble_q3b_druggability_tables(
     }
 
     cand_df = pl.DataFrame(clean_rows, schema=main_schema).sort(
-        ["chembl_max_phase", "selectivity_ratio_10x", "best_potency_nm"],
-        descending=[True, True, False],
+        ["selectivity_audited", "chembl_max_phase", "selectivity_ratio_10x", "best_potency_nm"],
+        descending=[True, True, True, False],
+        nulls_last=True,
     )
     ctrl_df = pl.DataFrame(ctrl_rows, schema=main_schema).sort("pref_name")
     excl_df = pl.DataFrame(excl_rows, schema=excl_schema)
@@ -672,10 +885,11 @@ def build_reference_controls_csv(
                 "canonical_smiles": structs.get("canonical_smiles"),
                 "chembl_max_phase": float(m0["max_phase"]) if m0.get("max_phase") is not None else np.nan,
                 "chembl_first_approval": int(m0["first_approval"]) if m0.get("first_approval") is not None else None,
+                "withdrawn_flag": bool(m0.get("withdrawn_flag", False)),
                 "oral": bool(m0.get("oral", False)),
-                "broad_clinical_phase_2020": broad.get("broad_clinical_phase_2020"),
-                "broad_moa": broad.get("broad_moa"),
-                "broad_indication": broad.get("broad_indication"),
+                "broad_clinical_phase_2020": _clean_opt_str(broad.get("broad_clinical_phase_2020")),
+                "broad_moa": _clean_opt_str(broad.get("broad_moa")),
+                "broad_indication": _clean_opt_str(broad.get("broad_indication")),
             }
         )
     df = pl.DataFrame(
@@ -688,6 +902,7 @@ def build_reference_controls_csv(
             "canonical_smiles": pl.Utf8,
             "chembl_max_phase": pl.Float64,
             "chembl_first_approval": pl.Int32,
+            "withdrawn_flag": pl.Boolean,
             "oral": pl.Boolean,
             "broad_clinical_phase_2020": pl.Utf8,
             "broad_moa": pl.Utf8,

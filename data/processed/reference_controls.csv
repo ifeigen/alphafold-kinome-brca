@@ -1,7 +1,7 @@
-control_name,molecule_chembl_id,pref_name,standard_inchi_key,canonical_smiles,chembl_max_phase,chembl_first_approval,oral,broad_clinical_phase_2020,broad_moa,broad_indication
-lapatinib,CHEMBL554,LAPATINIB,BCFGMOOMADDAQU-UHFFFAOYSA-N,CS(=O)(=O)CCNCc1ccc(-c2ccc3ncnc(Nc4ccc(OCc5cccc(F)c5)c(Cl)c4)c3c2)o1,4.0,2007,true,Launched,EGFR inhibitor,breast cancer
-tucatinib,CHEMBL3989868,TUCATINIB,SDEAXTCZPQIFQM-UHFFFAOYSA-N,Cc1cc(Nc2ncnc3ccc(NC4=NC(C)(C)CO4)cc23)ccc1Oc1ccn2ncnc2c1,4.0,2020,true,Phase 3,EGFR inhibitor,NaN
-capivasertib,CHEMBL2325741,CAPIVASERTIB,JDUBGYFRJFOXQC-KRWDZBQOSA-N,NC1(C(=O)N[C@@H](CCO)c2ccc(Cl)cc2)CCN(c2nc[nH]c3nccc2-3)CC1,4.0,2023,true,Phase 3,AKT inhibitor,NaN
-inavolisib,CHEMBL4650215,INAVOLISIB,SGEUNORSOZVTOL-CABZTGNLSA-N,C[C@H](Nc1ccc2c(c1)OCCn1cc(N3C(=O)OC[C@H]3C(F)F)nc1-2)C(N)=O,4.0,2024,true,Phase 1,PI3K inhibitor,NaN
-palbociclib,CHEMBL189963,PALBOCICLIB,AHJRHEGDXFFMBM-UHFFFAOYSA-N,CC(=O)c1c(C)c2cnc(Nc3ccc(N4CCNCC4)cn3)nc2n(C2CCCC2)c1=O,4.0,2015,true,Launched,CDK inhibitor,breast cancer
-alpelisib,CHEMBL2396661,ALPELISIB,STUWGJZDJHPWGZ-LBPRGKRZSA-N,Cc1nc(NC(=O)N2CCC[C@H]2C(N)=O)sc1-c1ccnc(C(C)(C)C(F)(F)F)c1,4.0,2019,true,Launched,PI3K inhibitor,breast cancer
+control_name,molecule_chembl_id,pref_name,standard_inchi_key,canonical_smiles,chembl_max_phase,chembl_first_approval,withdrawn_flag,oral,broad_clinical_phase_2020,broad_moa,broad_indication
+lapatinib,CHEMBL554,LAPATINIB,BCFGMOOMADDAQU-UHFFFAOYSA-N,CS(=O)(=O)CCNCc1ccc(-c2ccc3ncnc(Nc4ccc(OCc5cccc(F)c5)c(Cl)c4)c3c2)o1,4.0,2007,false,true,Launched,EGFR inhibitor,breast cancer
+tucatinib,CHEMBL3989868,TUCATINIB,SDEAXTCZPQIFQM-UHFFFAOYSA-N,Cc1cc(Nc2ncnc3ccc(NC4=NC(C)(C)CO4)cc23)ccc1Oc1ccn2ncnc2c1,4.0,2020,false,true,Phase 3,EGFR inhibitor,
+capivasertib,CHEMBL2325741,CAPIVASERTIB,JDUBGYFRJFOXQC-KRWDZBQOSA-N,NC1(C(=O)N[C@@H](CCO)c2ccc(Cl)cc2)CCN(c2nc[nH]c3nccc2-3)CC1,4.0,2023,false,true,Phase 3,AKT inhibitor,
+inavolisib,CHEMBL4650215,INAVOLISIB,SGEUNORSOZVTOL-CABZTGNLSA-N,C[C@H](Nc1ccc2c(c1)OCCn1cc(N3C(=O)OC[C@H]3C(F)F)nc1-2)C(N)=O,4.0,2024,false,true,Phase 1,PI3K inhibitor,
+palbociclib,CHEMBL189963,PALBOCICLIB,AHJRHEGDXFFMBM-UHFFFAOYSA-N,CC(=O)c1c(C)c2cnc(Nc3ccc(N4CCNCC4)cn3)nc2n(C2CCCC2)c1=O,4.0,2015,false,true,Launched,CDK inhibitor,breast cancer
+alpelisib,CHEMBL2396661,ALPELISIB,STUWGJZDJHPWGZ-LBPRGKRZSA-N,Cc1nc(NC(=O)N2CCC[C@H]2C(N)=O)sc1-c1ccnc(C(C)(C)C(F)(F)F)c1,4.0,2019,false,true,Launched,PI3K inhibitor,breast cancer

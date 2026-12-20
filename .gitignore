@@ -10,8 +10,9 @@ __pycache__/
 data/raw/
 data/cache/
 
-# Large derived binary tensors (regenerated deterministically from pinned raw data)
+# Large derived binary tensors & intermediate stage caches (regenerated deterministically)
 data/processed/*.npz
+results/**/stage_cache/
 
 # OS / editor artifacts
 .DS_Store
