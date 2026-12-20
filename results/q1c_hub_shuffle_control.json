@@ -1,0 +1,18 @@
+{
+  "model_name": "M2_l2_logit",
+  "cv_mode": "bipartite",
+  "n_shuffles": 100,
+  "m0_micro_auprc": 0.07960813117563842,
+  "real_micro_auprc": 0.07234481999466666,
+  "real_delta_over_m0": -0.00726331118097176,
+  "shuffled_mean_micro_auprc": 0.06806308519807726,
+  "shuffled_sd_micro_auprc": 0.00779631287365183,
+  "shuffled_mean_delta_over_m0": -0.011545045977561164,
+  "p_real_beats_shuffled": 0.31683168316831684,
+  "hub_fingerprinting_detected": true,
+  "best_learned_model_candidate": "M2_l2_logit",
+  "m1_bipartite_micro_auprc": 0.08019050584551035,
+  "best_learned_bipartite_micro_auprc": 0.07227266278401805,
+  "q1c_passed_gate": false,
+  "q1c_deployment_recommendation": "M1_expr_gated_afk"
+}

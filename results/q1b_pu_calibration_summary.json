@@ -1,0 +1,54 @@
+{
+  "stratum1_manual_curated": {
+    "n_sites_evaluated": 2303,
+    "base_positive_rate": 0.006395351551739433,
+    "tier_monotonicity_spearman_rho": 0.9999999999999999,
+    "tier_monotonicity_p": 1.4042654220543602e-24,
+    "logistic_reliability_slope": 1.130529799798374,
+    "logistic_reliability_intercept": -0.728474017428939,
+    "filter_etd_ge_1_25": {
+      "n_sites": 2181,
+      "frac_retained": 0.9470256187581415,
+      "top1_hit_rate": 0.3108665749656121,
+      "top5_hit_rate": 0.6428243924805135
+    },
+    "filter_union_etd_or_p025": {
+      "n_sites": 2213,
+      "frac_retained": 0.9609205384281372,
+      "top1_hit_rate": 0.30998644374152734,
+      "top5_hit_rate": 0.6412110257568912
+    },
+    "singleton_rescued_only": {
+      "n_sites": 32,
+      "frac_retained": 0.013894919669995658,
+      "top1_hit_rate": 0.25,
+      "top5_hit_rate": 0.53125
+    }
+  },
+  "stratum2a_non_training_pairs": {
+    "n_sites_evaluated": 1292,
+    "base_positive_rate": 0.005351376543826359,
+    "tier_monotonicity_spearman_rho": 0.7999999999999999,
+    "tier_monotonicity_p": 0.10408803866182788,
+    "logistic_reliability_slope": 0.9316906239011961,
+    "logistic_reliability_intercept": -1.4360791535291153,
+    "filter_etd_ge_1_25": {
+      "n_sites": 1211,
+      "frac_retained": 0.9373065015479877,
+      "top1_hit_rate": 0.12469033856317094,
+      "top5_hit_rate": 0.40214698596201487
+    },
+    "filter_union_etd_or_p025": {
+      "n_sites": 1229,
+      "frac_retained": 0.9512383900928792,
+      "top1_hit_rate": 0.12611879576891782,
+      "top5_hit_rate": 0.4011391375101709
+    },
+    "singleton_rescued_only": {
+      "n_sites": 18,
+      "frac_retained": 0.01393188854489164,
+      "top1_hit_rate": 0.2222222222222222,
+      "top5_hit_rate": 0.3333333333333333
+    }
+  }
+}

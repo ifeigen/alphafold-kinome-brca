@@ -1,0 +1,41 @@
+{
+  "stage": "stage2_q1a_q1b",
+  "mode": "full",
+  "seed": 20261213,
+  "elapsed_sec": 2387.861,
+  "peak_rss_mb": 2461.26,
+  "timestamp_utc": "2026-12-20T14:28:09.342326+00:00",
+  "summary": {
+    "mouse_ortholog_stats": {
+      "mouse_rows_in": 5654,
+      "mouse_rows_mapped_to_human": 4373,
+      "exact_10mer": 3174,
+      "conserved_7mer": 498,
+      "exact_pos_aa": 701,
+      "unmapped": 1281
+    },
+    "strata_counts": {
+      "stratum1_manual_curated": 5524,
+      "stratum2a_non_training_pairs": 2616,
+      "stratum2b_non_training_sites": 1420,
+      "stratum3a_open_license": 2824,
+      "stratum3a_nlp_only": 592
+    },
+    "n_bench_sites_evaluated": 2375,
+    "stratum3b_rows": 22,
+    "stratum4a_pairs": 4,
+    "benchmarkin_eval_rows": 849,
+    "py_coverage_gap": {
+      "cptac_localized_1_1_total": 25859,
+      "cptac_localized_1_1_st": 25643,
+      "cptac_localized_1_1_py_excluded_by_afk": 216,
+      "py_fraction_of_localized_1_1": 0.008352991221624965,
+      "cptac_st_uniprot_mapped": 24424,
+      "cptac_st_unmapped_dropped": 1219,
+      "cptac_st_present_in_afk_catalog": 20019,
+      "cptac_st_absent_from_afk_catalog": 4405,
+      "afk_catalog_coverage_of_mapped_st": 0.8196446118571896
+    },
+    "pu_tier_summary_rows": 10
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "stage": "stage5_q3a",
+  "mode": "full",
+  "seed": 20261213,
+  "elapsed_sec": 411.156,
+  "peak_rss_mb": 3929.25,
+  "timestamp_utc": "2026-12-20T18:46:20.452570+00:00",
+  "summary": {
+    "n_candidates_requested": 372,
+    "n_subtype_arms": 5,
+    "n_total_ladder_rows": 11988
+  }
+}

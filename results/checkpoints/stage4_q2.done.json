@@ -1,0 +1,28 @@
+{
+  "stage": "stage4_q2",
+  "mode": "full",
+  "seed": 20261213,
+  "elapsed_sec": 9554.818,
+  "peak_rss_mb": 3929.25,
+  "timestamp_utc": "2026-12-20T18:39:29.255127+00:00",
+  "summary": {
+    "dark_site_summary": {
+      "cptac_1_1_st_mapped": 24424,
+      "known_curated_sites_excluded": 2582,
+      "absent_from_afk_excluded": 4405,
+      "strict_dark_sites_retained": 17463
+    },
+    "q1c_passed_gate": false,
+    "q1c_deployment_recommendation": "M1_expr_gated_afk",
+    "q2a_total_rows": 200856,
+    "q2b_total_rows": 30408,
+    "q2c_contrasts_evaluated": [
+      "PAM50_Her2",
+      "PAM50_Basal",
+      "PAM50_LumA",
+      "PAM50_LumB",
+      "ERBB2_PROTEOGENOMIC_POSITIVE",
+      "NMF_HER2_I"
+    ]
+  }
+}

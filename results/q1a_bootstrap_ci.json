@@ -1,0 +1,442 @@
+{
+  "stratum1_manual_curated__AFK_vs_Johnson_raw": {
+    "delta_top1_recall": {
+      "point": 0.2037686240140228,
+      "ci95_low": 0.1828820004982607,
+      "ci95_high": 0.22616683195710371,
+      "n_boot": 2000,
+      "n_substrate_clusters": 1203
+    },
+    "delta_top5_recall": {
+      "point": 0.3141980718667835,
+      "ci95_low": 0.28995718680516575,
+      "ci95_high": 0.33858187494728487,
+      "n_boot": 2000,
+      "n_substrate_clusters": 1203
+    },
+    "delta_auCDF@10": {
+      "point": 0.3007011393514461,
+      "ci95_low": 0.27985949933687,
+      "ci95_high": 0.32146370816599734,
+      "n_boot": 2000,
+      "n_substrate_clusters": 1203
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.2100556517161468,
+      "ci95_low": 0.19522966820548707,
+      "ci95_high": 0.2256637547870395,
+      "n_boot": 2000,
+      "n_substrate_clusters": 1203
+    },
+    "delta_micro_auprc": {
+      "point": 0.14323170670445046,
+      "ci95_low": 0.12731253912161217,
+      "ci95_high": 0.16141084030212233,
+      "n_boot": 2000,
+      "n_substrate_clusters": 1203
+    },
+    "delta_mtkr": {
+      "point": -11.0,
+      "ci95_low": -12.0,
+      "ci95_high": -9.0,
+      "n_boot": 2000,
+      "n_substrate_clusters": 1203
+    }
+  },
+  "stratum1_manual_curated__AFK_vs_Johnson_pct": {
+    "delta_top1_recall": {
+      "point": 0.2467134092900964,
+      "ci95_low": 0.22363223512099412,
+      "ci95_high": 0.2716122604177072,
+      "n_boot": 2000,
+      "n_substrate_clusters": 1203
+    },
+    "delta_top5_recall": {
+      "point": 0.4377738825591586,
+      "ci95_low": 0.41225572161301366,
+      "ci95_high": 0.4631501310790816,
+      "n_boot": 2000,
+      "n_substrate_clusters": 1203
+    },
+    "delta_auCDF@10": {
+      "point": 0.4136722173531989,
+      "ci95_low": 0.39242320015957555,
+      "ci95_high": 0.43532625590077767,
+      "n_boot": 2000,
+      "n_substrate_clusters": 1203
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.2762836371621338,
+      "ci95_low": 0.2596509732243498,
+      "ci95_high": 0.2936364486195231,
+      "n_boot": 2000,
+      "n_substrate_clusters": 1203
+    },
+    "delta_micro_auprc": {
+      "point": 0.16506374741013213,
+      "ci95_low": 0.14801060187006082,
+      "ci95_high": 0.18369899155778982,
+      "n_boot": 2000,
+      "n_substrate_clusters": 1203
+    },
+    "delta_mtkr": {
+      "point": -22.0,
+      "ci95_low": -25.0,
+      "ci95_high": -19.0,
+      "n_boot": 2000,
+      "n_substrate_clusters": 1203
+    }
+  },
+  "stratum2a_non_training_pairs__AFK_vs_Johnson_raw": {
+    "delta_top1_recall": {
+      "point": 0.06461780929866036,
+      "ci95_low": 0.03971500760704195,
+      "ci95_high": 0.08876186289067294,
+      "n_boot": 2000,
+      "n_substrate_clusters": 690
+    },
+    "delta_top5_recall": {
+      "point": 0.18597320724980299,
+      "ci95_low": 0.15402370612893504,
+      "ci95_high": 0.21709058187803246,
+      "n_boot": 2000,
+      "n_substrate_clusters": 690
+    },
+    "delta_auCDF@10": {
+      "point": 0.18242710795902287,
+      "ci95_low": 0.15643003941330774,
+      "ci95_high": 0.2080066535651363,
+      "n_boot": 2000,
+      "n_substrate_clusters": 690
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.08857057510055562,
+      "ci95_low": 0.07293177625683997,
+      "ci95_high": 0.10409779377986936,
+      "n_boot": 2000,
+      "n_substrate_clusters": 690
+    },
+    "delta_micro_auprc": {
+      "point": 0.042450472082146924,
+      "ci95_low": 0.034078658771574066,
+      "ci95_high": 0.05269299859640326,
+      "n_boot": 2000,
+      "n_substrate_clusters": 690
+    },
+    "delta_mtkr": {
+      "point": -12.0,
+      "ci95_low": -14.5,
+      "ci95_high": -10.0,
+      "n_boot": 2000,
+      "n_substrate_clusters": 690
+    }
+  },
+  "stratum2a_non_training_pairs__AFK_vs_Johnson_pct": {
+    "delta_top1_recall": {
+      "point": 0.08353033884948778,
+      "ci95_low": 0.059248142578280615,
+      "ci95_high": 0.10741330933790297,
+      "n_boot": 2000,
+      "n_substrate_clusters": 690
+    },
+    "delta_top5_recall": {
+      "point": 0.26083530338849487,
+      "ci95_low": 0.22838874570446735,
+      "ci95_high": 0.2906529886113919,
+      "n_boot": 2000,
+      "n_substrate_clusters": 690
+    },
+    "delta_auCDF@10": {
+      "point": 0.26122931442080377,
+      "ci95_low": 0.23327836834829982,
+      "ci95_high": 0.287352224212164,
+      "n_boot": 2000,
+      "n_substrate_clusters": 690
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.13126743784271278,
+      "ci95_low": 0.11465642440530882,
+      "ci95_high": 0.14816521526216023,
+      "n_boot": 2000,
+      "n_substrate_clusters": 690
+    },
+    "delta_micro_auprc": {
+      "point": 0.055940151015846915,
+      "ci95_low": 0.04820207596585438,
+      "ci95_high": 0.06613283889398373,
+      "n_boot": 2000,
+      "n_substrate_clusters": 690
+    },
+    "delta_mtkr": {
+      "point": -29.0,
+      "ci95_low": -32.0,
+      "ci95_high": -25.5,
+      "n_boot": 2000,
+      "n_substrate_clusters": 690
+    }
+  },
+  "stratum2b_non_training_sites__AFK_vs_Johnson_raw": {
+    "delta_top1_recall": {
+      "point": 0.11607142857142858,
+      "ci95_low": 0.08005253280138,
+      "ci95_high": 0.1506109343032507,
+      "n_boot": 2000,
+      "n_substrate_clusters": 408
+    },
+    "delta_top5_recall": {
+      "point": 0.2425595238095238,
+      "ci95_low": 0.2015029301194162,
+      "ci95_high": 0.28481153513878976,
+      "n_boot": 2000,
+      "n_substrate_clusters": 408
+    },
+    "delta_auCDF@10": {
+      "point": 0.2339285714285714,
+      "ci95_low": 0.19939321789321787,
+      "ci95_high": 0.2681040140040521,
+      "n_boot": 2000,
+      "n_substrate_clusters": 408
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.12079620527007236,
+      "ci95_low": 0.09848469077140143,
+      "ci95_high": 0.1432506551546147,
+      "n_boot": 2000,
+      "n_substrate_clusters": 408
+    },
+    "delta_micro_auprc": {
+      "point": 0.06686897774662884,
+      "ci95_low": 0.0528685036351435,
+      "ci95_high": 0.08428424161049348,
+      "n_boot": 2000,
+      "n_substrate_clusters": 408
+    },
+    "delta_mtkr": {
+      "point": -13.0,
+      "ci95_low": -15.0,
+      "ci95_high": -11.0,
+      "n_boot": 2000,
+      "n_substrate_clusters": 408
+    }
+  },
+  "stratum2b_non_training_sites__AFK_vs_Johnson_pct": {
+    "delta_top1_recall": {
+      "point": 0.13839285714285715,
+      "ci95_low": 0.1,
+      "ci95_high": 0.17729243793201643,
+      "n_boot": 2000,
+      "n_substrate_clusters": 408
+    },
+    "delta_top5_recall": {
+      "point": 0.3244047619047619,
+      "ci95_low": 0.28330132624635485,
+      "ci95_high": 0.36546252946568886,
+      "n_boot": 2000,
+      "n_substrate_clusters": 408
+    },
+    "delta_auCDF@10": {
+      "point": 0.3196428571428572,
+      "ci95_low": 0.28316206150290335,
+      "ci95_high": 0.3558039223944295,
+      "n_boot": 2000,
+      "n_substrate_clusters": 408
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.17087022234194094,
+      "ci95_low": 0.1463510374613196,
+      "ci95_high": 0.19603246823959836,
+      "n_boot": 2000,
+      "n_substrate_clusters": 408
+    },
+    "delta_micro_auprc": {
+      "point": 0.08252699724057747,
+      "ci95_low": 0.06875771071506874,
+      "ci95_high": 0.10173904954962205,
+      "n_boot": 2000,
+      "n_substrate_clusters": 408
+    },
+    "delta_mtkr": {
+      "point": -26.0,
+      "ci95_low": -29.0,
+      "ci95_high": -22.0,
+      "n_boot": 2000,
+      "n_substrate_clusters": 408
+    }
+  },
+  "stratum3a_open_license__AFK_vs_Johnson_raw": {
+    "delta_top1_recall": {
+      "point": 0.1882876204595997,
+      "ci95_low": 0.16012452798167084,
+      "ci95_high": 0.2178950967453543,
+      "n_boot": 2000,
+      "n_substrate_clusters": 783
+    },
+    "delta_top5_recall": {
+      "point": 0.3106004447739066,
+      "ci95_low": 0.2799629778309094,
+      "ci95_high": 0.34120390799525635,
+      "n_boot": 2000,
+      "n_substrate_clusters": 783
+    },
+    "delta_auCDF@10": {
+      "point": 0.30133432171979246,
+      "ci95_low": 0.2760463905038759,
+      "ci95_high": 0.32690832475942627,
+      "n_boot": 2000,
+      "n_substrate_clusters": 783
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.19028770789299587,
+      "ci95_low": 0.17179475403165587,
+      "ci95_high": 0.2093608464973854,
+      "n_boot": 2000,
+      "n_substrate_clusters": 783
+    },
+    "delta_micro_auprc": {
+      "point": 0.1491275669756654,
+      "ci95_low": 0.13034172163227825,
+      "ci95_high": 0.1705278396721763,
+      "n_boot": 2000,
+      "n_substrate_clusters": 783
+    },
+    "delta_mtkr": {
+      "point": -10.0,
+      "ci95_low": -12.0,
+      "ci95_high": -9.0,
+      "n_boot": 2000,
+      "n_substrate_clusters": 783
+    }
+  },
+  "stratum3a_open_license__AFK_vs_Johnson_pct": {
+    "delta_top1_recall": {
+      "point": 0.22979985174203113,
+      "ci95_low": 0.20059990479522372,
+      "ci95_high": 0.25895838235143676,
+      "n_boot": 2000,
+      "n_substrate_clusters": 783
+    },
+    "delta_top5_recall": {
+      "point": 0.42920681986656783,
+      "ci95_low": 0.39762817890452323,
+      "ci95_high": 0.4623815022269339,
+      "n_boot": 2000,
+      "n_substrate_clusters": 783
+    },
+    "delta_auCDF@10": {
+      "point": 0.41126760563380277,
+      "ci95_low": 0.3846896596554838,
+      "ci95_high": 0.43892523517183,
+      "n_boot": 2000,
+      "n_substrate_clusters": 783
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.2588167012130678,
+      "ci95_low": 0.23882421761742362,
+      "ci95_high": 0.279199305005399,
+      "n_boot": 2000,
+      "n_substrate_clusters": 783
+    },
+    "delta_micro_auprc": {
+      "point": 0.16814232231606763,
+      "ci95_low": 0.14818557415552752,
+      "ci95_high": 0.1911712867571738,
+      "n_boot": 2000,
+      "n_substrate_clusters": 783
+    },
+    "delta_mtkr": {
+      "point": -21.0,
+      "ci95_low": -25.0,
+      "ci95_high": -18.0,
+      "n_boot": 2000,
+      "n_substrate_clusters": 783
+    }
+  },
+  "stratum3a_nlp_only__AFK_vs_Johnson_raw": {
+    "delta_top1_recall": {
+      "point": 0.08387096774193549,
+      "ci95_low": 0.04166333865814696,
+      "ci95_high": 0.12987337662337659,
+      "n_boot": 2000,
+      "n_substrate_clusters": 218
+    },
+    "delta_top5_recall": {
+      "point": 0.1935483870967742,
+      "ci95_low": 0.13057036162267405,
+      "ci95_high": 0.2578616352201258,
+      "n_boot": 2000,
+      "n_substrate_clusters": 218
+    },
+    "delta_auCDF@10": {
+      "point": 0.18580645161290324,
+      "ci95_low": 0.1342624694335578,
+      "ci95_high": 0.23833411949685535,
+      "n_boot": 2000,
+      "n_substrate_clusters": 218
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.11968977794444831,
+      "ci95_low": 0.08481737586085777,
+      "ci95_high": 0.15682311839975666,
+      "n_boot": 2000,
+      "n_substrate_clusters": 218
+    },
+    "delta_micro_auprc": {
+      "point": 0.04563935124983248,
+      "ci95_low": 0.03249964939884625,
+      "ci95_high": 0.06763241540418859,
+      "n_boot": 2000,
+      "n_substrate_clusters": 218
+    },
+    "delta_mtkr": {
+      "point": -20.0,
+      "ci95_low": -28.0,
+      "ci95_high": -17.0,
+      "n_boot": 2000,
+      "n_substrate_clusters": 218
+    }
+  },
+  "stratum3a_nlp_only__AFK_vs_Johnson_pct": {
+    "delta_top1_recall": {
+      "point": 0.0935483870967742,
+      "ci95_low": 0.05119095204419436,
+      "ci95_high": 0.14285714285714285,
+      "n_boot": 2000,
+      "n_substrate_clusters": 218
+    },
+    "delta_top5_recall": {
+      "point": 0.25483870967741934,
+      "ci95_low": 0.18982751103602377,
+      "ci95_high": 0.32,
+      "n_boot": 2000,
+      "n_substrate_clusters": 218
+    },
+    "delta_auCDF@10": {
+      "point": 0.2435483870967742,
+      "ci95_low": 0.18880693319838057,
+      "ci95_high": 0.2975240683229814,
+      "n_boot": 2000,
+      "n_substrate_clusters": 218
+    },
+    "delta_mean_site_auprc": {
+      "point": 0.14393847383740482,
+      "ci95_low": 0.10694352039493975,
+      "ci95_high": 0.18456528234969669,
+      "n_boot": 2000,
+      "n_substrate_clusters": 218
+    },
+    "delta_micro_auprc": {
+      "point": 0.047739191340199306,
+      "ci95_low": 0.03344562283800679,
+      "ci95_high": 0.07234718663965238,
+      "n_boot": 2000,
+      "n_substrate_clusters": 218
+    },
+    "delta_mtkr": {
+      "point": -33.5,
+      "ci95_low": -48.0,
+      "ci95_high": -22.0,
+      "n_boot": 2000,
+      "n_substrate_clusters": 218
+    }
+  }
+}

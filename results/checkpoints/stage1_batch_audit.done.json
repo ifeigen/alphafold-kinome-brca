@@ -1,0 +1,30 @@
+{
+  "stage": "stage1_batch_audit",
+  "mode": "full",
+  "seed": 20261213,
+  "elapsed_sec": 128.492,
+  "peak_rss_mb": 2048.27,
+  "timestamp_utc": "2026-12-20T13:48:11.278434+00:00",
+  "summary": {
+    "n_sites_audited": 24424,
+    "combat_diag_all122": {
+      "mod": null,
+      "multiplex_mode": "average_constituent_plexes",
+      "n_single_plex_samples": 115,
+      "n_multiplex_samples": 7,
+      "n_single_plex_batches": 15,
+      "n_features_total": 24424,
+      "n_features_adjusted": 24424
+    },
+    "combat_diag_single_plex_n115": {
+      "mod": null,
+      "multiplex_mode": "exclude",
+      "n_single_plex_samples": 115,
+      "n_multiplex_samples": 7,
+      "n_single_plex_batches": 15,
+      "n_features_total": 24424,
+      "n_features_adjusted": 24424
+    },
+    "n_wu2011_residualized": 22312
+  }
+}

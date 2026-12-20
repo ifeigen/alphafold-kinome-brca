@@ -1,0 +1,18 @@
+{
+  "stage": "stage6_q3b",
+  "mode": "full",
+  "seed": 20261213,
+  "elapsed_sec": 1792.094,
+  "peak_rss_mb": 3929.25,
+  "timestamp_utc": "2026-12-20T19:16:12.589357+00:00",
+  "summary": {
+    "n_reference_controls_pinned": 6,
+    "n_kinases_queried": 25,
+    "n_kinome_single_protein_targets_cached": 471,
+    "n_potent_activities": 22138,
+    "n_molecules_selectivity_audited": 281,
+    "n_offtarget_kinome_records_fetched": 19839,
+    "n_clean_candidates": 16577,
+    "n_excluded_logged": 1528
+  }
+}

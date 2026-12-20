@@ -1,0 +1,722 @@
+{
+  "pre_combat": {
+    "n_samples": 122,
+    "n_single_plex_samples": 115,
+    "n_multiplex_samples": 7,
+    "n_features_audited": 19034,
+    "min_non_missing_frac": 0.5,
+    "pc_audit": [
+      {
+        "pc": "PC1",
+        "explained_variance_ratio": 0.07245477244204439,
+        "TMT_PLEX_single115_r2": 0.07138134370573128,
+        "TMT_PLEX_single115_p": 0.8974080088477464,
+        "TMT_CHANNEL_single115_r2": 0.03476751035334353,
+        "TMT_CHANNEL_single115_p": 0.869877949917147,
+        "PAM50_r2": 0.49463687289684477,
+        "PAM50_p": 1.370898328286245e-16,
+        "ESTIMATE_TUMORPURITY_r2": 0.006669374601059106,
+        "ESTIMATE_TUMORPURITY_p": 0.371192435376488,
+        "ESTIMATE_TUMORPURITY_spearman_rho": 0.1600186371732299,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.022292856559996722,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.12846789166418543,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.15473482742412645
+      },
+      {
+        "pc": "PC2",
+        "explained_variance_ratio": 0.06711752523534478,
+        "TMT_PLEX_single115_r2": 0.1784016567200241,
+        "TMT_PLEX_single115_p": 0.10699588610877839,
+        "TMT_CHANNEL_single115_r2": 0.051987047429329164,
+        "TMT_CHANNEL_single115_p": 0.667693161156003,
+        "PAM50_r2": 0.43816617251659057,
+        "PAM50_p": 5.99068882560093e-14,
+        "ESTIMATE_TUMORPURITY_r2": 0.08389857155868366,
+        "ESTIMATE_TUMORPURITY_p": 0.0012119872818452141,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.27864226210342313,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.012939620228059464,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.24791947178115792,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.09769334572232181
+      },
+      {
+        "pc": "PC3",
+        "explained_variance_ratio": 0.04595023446438147,
+        "TMT_PLEX_single115_r2": 0.21839326968465195,
+        "TMT_PLEX_single115_p": 0.025362798049430025,
+        "TMT_CHANNEL_single115_r2": 0.030773315303693743,
+        "TMT_CHANNEL_single115_p": 0.9063593946732091,
+        "PAM50_r2": 0.22108696865177738,
+        "PAM50_p": 6.254141214265918e-06,
+        "ESTIMATE_TUMORPURITY_r2": 0.1122994552562812,
+        "ESTIMATE_TUMORPURITY_p": 0.0001612856281979144,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.3020642982476431,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.006566531491137747,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.41121024393393196,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.1266791692563171
+      },
+      {
+        "pc": "PC4",
+        "explained_variance_ratio": 0.03633947815517021,
+        "TMT_PLEX_single115_r2": 0.21370482646349845,
+        "TMT_PLEX_single115_p": 0.030483466845348965,
+        "TMT_CHANNEL_single115_r2": 0.04165695693285873,
+        "TMT_CHANNEL_single115_p": 0.7956300610923177,
+        "PAM50_r2": 0.03221718618935591,
+        "PAM50_p": 0.42472608876195705,
+        "ESTIMATE_TUMORPURITY_r2": 0.019172602489038345,
+        "ESTIMATE_TUMORPURITY_p": 0.1282623851671342,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.12785299103499095,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.010153760960343773,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.3064076655875356,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.13929616092726374
+      },
+      {
+        "pc": "PC5",
+        "explained_variance_ratio": 0.030920286683165595,
+        "TMT_PLEX_single115_r2": 0.09178277620195496,
+        "TMT_PLEX_single115_p": 0.7479491176298049,
+        "TMT_CHANNEL_single115_r2": 0.06917188380266445,
+        "TMT_CHANNEL_single115_p": 0.45222063769767895,
+        "PAM50_r2": 0.02385649461234326,
+        "PAM50_p": 0.5833978744030693,
+        "ESTIMATE_TUMORPURITY_r2": 0.08421543450610113,
+        "ESTIMATE_TUMORPURITY_p": 0.0011851691966494693,
+        "ESTIMATE_TUMORPURITY_spearman_rho": 0.35270189444883204,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 2.054545332219173e-05,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.9633973725587075,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.011894684487148652
+      },
+      {
+        "pc": "PC6",
+        "explained_variance_ratio": 0.03041182192669319,
+        "TMT_PLEX_single115_r2": 0.3058700775332403,
+        "TMT_PLEX_single115_p": 0.0004194869547184765,
+        "TMT_CHANNEL_single115_r2": 0.040288142296189516,
+        "TMT_CHANNEL_single115_p": 0.811335729579665,
+        "PAM50_r2": 0.008949234680272459,
+        "PAM50_p": 0.9004535158295932,
+        "ESTIMATE_TUMORPURITY_r2": 0.03701998219902216,
+        "ESTIMATE_TUMORPURITY_p": 0.0337376230819694,
+        "ESTIMATE_TUMORPURITY_spearman_rho": 0.19085588904933895,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.0024051355598152203,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.6193185443222466,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.03217125017909013
+      },
+      {
+        "pc": "PC7",
+        "explained_variance_ratio": 0.025672637878446685,
+        "TMT_PLEX_single115_r2": 0.23215195357481763,
+        "TMT_PLEX_single115_p": 0.014462294878742794,
+        "TMT_CHANNEL_single115_r2": 0.045420248239492096,
+        "TMT_CHANNEL_single115_p": 0.7505897159755338,
+        "PAM50_r2": 0.06542882522788747,
+        "PAM50_p": 0.09216252851724403,
+        "ESTIMATE_TUMORPURITY_r2": 0.005174572370052991,
+        "ESTIMATE_TUMORPURITY_p": 0.43105718395077325,
+        "ESTIMATE_TUMORPURITY_spearman_rho": 0.07832569451558219,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.06575200988603482,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.008281132262440783,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.2317774627262085
+      },
+      {
+        "pc": "PC8",
+        "explained_variance_ratio": 0.02410919249042456,
+        "TMT_PLEX_single115_r2": 0.26122540474687883,
+        "TMT_PLEX_single115_p": 0.00397448447943197,
+        "TMT_CHANNEL_single115_r2": 0.052620275246350816,
+        "TMT_CHANNEL_single115_p": 0.6595458263080753,
+        "PAM50_r2": 0.07898008871705786,
+        "PAM50_p": 0.045656208201302735,
+        "ESTIMATE_TUMORPURITY_r2": 0.0025653809012065095,
+        "ESTIMATE_TUMORPURITY_p": 0.5795517445987101,
+        "ESTIMATE_TUMORPURITY_spearman_rho": 0.08086352235965118,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.00031581850757227934,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.8572029541172346,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.006402032017547897
+      },
+      {
+        "pc": "PC9",
+        "explained_variance_ratio": 0.021066915888746488,
+        "TMT_PLEX_single115_r2": 0.3122308531483601,
+        "TMT_PLEX_single115_p": 0.00029679765832856057,
+        "TMT_CHANNEL_single115_r2": 0.08792514120451124,
+        "TMT_CHANNEL_single115_p": 0.26310866528300403,
+        "PAM50_r2": 0.06325854546348723,
+        "PAM50_p": 0.10278041872280155,
+        "ESTIMATE_TUMORPURITY_r2": 0.3077926947445135,
+        "ESTIMATE_TUMORPURITY_p": 3.34051908224525e-11,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.6073636661038064,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.03289209314325936,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.06409112707024972,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.13288373600059647
+      },
+      {
+        "pc": "PC10",
+        "explained_variance_ratio": 0.019020530733383327,
+        "TMT_PLEX_single115_r2": 0.34107522676273705,
+        "TMT_PLEX_single115_p": 5.705976365348811e-05,
+        "TMT_CHANNEL_single115_r2": 0.0698394811128908,
+        "TMT_CHANNEL_single115_p": 0.4444446755763094,
+        "PAM50_r2": 0.12192377566182398,
+        "PAM50_p": 0.004044464273373651,
+        "ESTIMATE_TUMORPURITY_r2": 0.007040196771224929,
+        "ESTIMATE_TUMORPURITY_p": 0.35817315147700046,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.06815455635927448,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.015671582362911468,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.20321916138625049,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.18388174104947233
+      }
+    ],
+    "dendrogram": {
+      "ward_euclidean_k_pam50_ari": 0.22762416931150567,
+      "ward_euclidean_k_pam50_nmi": 0.3141640291738101,
+      "ward_euclidean_k_plex_single115_ari": 0.0807185747319591,
+      "ward_euclidean_k_plex_single115_nmi": 0.4287116851309608,
+      "ward_correlation_k_pam50_ari": 0.17916804981707618,
+      "ward_correlation_k_pam50_nmi": 0.3045189621817755,
+      "ward_correlation_k_plex_single115_ari": 0.09891704743574277,
+      "ward_correlation_k_plex_single115_nmi": 0.4638804476059563
+    },
+    "feature_susceptibility": {
+      "TMT_PLEX_single115": {
+        "n_tested": 19034,
+        "frac_fdr_lt_0_05": 0.2112535462855942,
+        "median_r2": 0.17691782253675703
+      },
+      "TMT_CHANNEL_single115": {
+        "n_tested": 19034,
+        "frac_fdr_lt_0_05": 0.00021015025743406537,
+        "median_r2": 0.06720285443056584
+      },
+      "PAM50": {
+        "n_tested": 19034,
+        "frac_fdr_lt_0_05": 0.42135126615530105,
+        "median_r2": 0.09531106811834208
+      },
+      "ESTIMATE_TUMORPURITY": {
+        "n_tested": 19034,
+        "frac_fdr_lt_0_05": 0.10780708206367552,
+        "median_r2": 0.013737680207347523
+      },
+      "ISCHEMIA_TIME_IN_MINUTES": {
+        "n_tested": 19034,
+        "frac_fdr_lt_0_05": 0.0,
+        "median_r2": 0.006534013640194682
+      }
+    },
+    "confounding": {
+      "tmt_plex_single115_vs_pam50": {
+        "n": 115,
+        "n_rows": 15,
+        "n_cols": 5,
+        "chi2": 39.64146938452494,
+        "cramers_v": 0.29355937620464945,
+        "perm_p": 0.9752024797520248,
+        "n_perm": 10000
+      },
+      "tmt_channel_single115_vs_pam50": {
+        "n": 115,
+        "n_rows": 9,
+        "n_cols": 5,
+        "chi2": 18.97627615058934,
+        "cramers_v": 0.20310778970884305,
+        "perm_p": 0.9803019698030196,
+        "n_perm": 10000
+      },
+      "ESTIMATE_TUMORPURITY_vs_pam50_kruskal": {
+        "H": 3.4932133450919878,
+        "p": 0.47891102037372224
+      },
+      "ISCHEMIA_TIME_IN_MINUTES_vs_pam50_kruskal": {
+        "H": 4.554424683889487,
+        "p": 0.33614281097252546
+      }
+    }
+  },
+  "post_combat_all122": {
+    "n_samples": 122,
+    "n_single_plex_samples": 115,
+    "n_multiplex_samples": 7,
+    "n_features_audited": 19034,
+    "min_non_missing_frac": 0.5,
+    "pc_audit": [
+      {
+        "pc": "PC1",
+        "explained_variance_ratio": 0.07808866741692008,
+        "TMT_PLEX_single115_r2": 0.008554337971786358,
+        "TMT_PLEX_single115_p": 0.99999946145178,
+        "TMT_CHANNEL_single115_r2": 0.04256466741800525,
+        "TMT_CHANNEL_single115_p": 0.7849991711983515,
+        "PAM50_r2": 0.6732050499579951,
+        "PAM50_p": 1.5534609950954521e-27,
+        "ESTIMATE_TUMORPURITY_r2": 0.004364674552071893,
+        "ESTIMATE_TUMORPURITY_p": 0.4696813436675247,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.12128371791779155,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.023679084883208596,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.11704997252152713,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.17465283775144874
+      },
+      {
+        "pc": "PC2",
+        "explained_variance_ratio": 0.07419542585294751,
+        "TMT_PLEX_single115_r2": 0.013197271737071414,
+        "TMT_PLEX_single115_p": 0.9999908230934699,
+        "TMT_CHANNEL_single115_r2": 0.06242374091046473,
+        "TMT_CHANNEL_single115_p": 0.5341192088891359,
+        "PAM50_r2": 0.31906245998436017,
+        "PAM50_p": 3.392134629028375e-09,
+        "ESTIMATE_TUMORPURITY_r2": 0.08377586152521894,
+        "ESTIMATE_TUMORPURITY_p": 0.0012225346722124554,
+        "ESTIMATE_TUMORPURITY_spearman_rho": 0.28345356072447053,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.001022814725005987,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.746034498713883,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.008771615296770171
+      },
+      {
+        "pc": "PC3",
+        "explained_variance_ratio": 0.047065860002625796,
+        "TMT_PLEX_single115_r2": 0.025187735072419393,
+        "TMT_PLEX_single115_p": 0.99949442781785,
+        "TMT_CHANNEL_single115_r2": 0.03833417589844624,
+        "TMT_CHANNEL_single115_p": 0.8329994248133543,
+        "PAM50_r2": 0.22165248869876655,
+        "PAM50_p": 6.0082092078347785e-06,
+        "ESTIMATE_TUMORPURITY_r2": 0.10597784244552298,
+        "ESTIMATE_TUMORPURITY_p": 0.0002532941073655748,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.29866070100885267,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.015993271299193083,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.1986066168545545,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.15309794423782158
+      },
+      {
+        "pc": "PC4",
+        "explained_variance_ratio": 0.03660977398881469,
+        "TMT_PLEX_single115_r2": 0.009367020632014701,
+        "TMT_PLEX_single115_p": 0.9999990183116833,
+        "TMT_CHANNEL_single115_r2": 0.06595349882155664,
+        "TMT_CHANNEL_single115_p": 0.4905859808272276,
+        "PAM50_r2": 0.034032004265482495,
+        "PAM50_p": 0.3945645092450687,
+        "ESTIMATE_TUMORPURITY_r2": 0.012041140533184608,
+        "ESTIMATE_TUMORPURITY_p": 0.22890245380987856,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.1520284448204189,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.005957242078003103,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.43386602715218103,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.11956002650953088
+      },
+      {
+        "pc": "PC5",
+        "explained_variance_ratio": 0.034578760966696334,
+        "TMT_PLEX_single115_r2": 0.0065012051647754115,
+        "TMT_PLEX_single115_p": 0.9999999138690197,
+        "TMT_CHANNEL_single115_r2": 0.13465206661346196,
+        "TMT_CHANNEL_single115_p": 0.046017482391363856,
+        "PAM50_r2": 0.025902825455340527,
+        "PAM50_p": 0.541783810605541,
+        "ESTIMATE_TUMORPURITY_r2": 0.04675200887061221,
+        "ESTIMATE_TUMORPURITY_p": 0.01675527714570504,
+        "ESTIMATE_TUMORPURITY_spearman_rho": 0.2257245861985784,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.01198426497350513,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.2662766331602061,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.10745228738543461
+      },
+      {
+        "pc": "PC6",
+        "explained_variance_ratio": 0.031277063887115104,
+        "TMT_PLEX_single115_r2": 0.00879227293414655,
+        "TMT_PLEX_single115_p": 0.999999354062343,
+        "TMT_CHANNEL_single115_r2": 0.02698834035115636,
+        "TMT_CHANNEL_single115_p": 0.9355231230088282,
+        "PAM50_r2": 0.03813631245193538,
+        "PAM50_p": 0.3322576394315711,
+        "ESTIMATE_TUMORPURITY_r2": 0.0013187354608900407,
+        "ESTIMATE_TUMORPURITY_p": 0.6912882133368764,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.01604316950905588,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.035598561375180277,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.05391005306528355,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.1964727504476205
+      },
+      {
+        "pc": "PC7",
+        "explained_variance_ratio": 0.0249995734473917,
+        "TMT_PLEX_single115_r2": 0.015991787109839648,
+        "TMT_PLEX_single115_p": 0.9999687800087145,
+        "TMT_CHANNEL_single115_r2": 0.051748672077341636,
+        "TMT_CHANNEL_single115_p": 0.6707565731243021,
+        "PAM50_r2": 0.030390622592313066,
+        "PAM50_p": 0.4566907603702697,
+        "ESTIMATE_TUMORPURITY_r2": 0.019979699922884515,
+        "ESTIMATE_TUMORPURITY_p": 0.12042488338797967,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.13684774024274587,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.0008739362801050066,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.7646624189105685,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.024438925794259547
+      },
+      {
+        "pc": "PC8",
+        "explained_variance_ratio": 0.023626681000582087,
+        "TMT_PLEX_single115_r2": 0.02389597448593778,
+        "TMT_PLEX_single115_p": 0.9996302958207348,
+        "TMT_CHANNEL_single115_r2": 0.09329098361678781,
+        "TMT_CHANNEL_single115_p": 0.22109958739313768,
+        "PAM50_r2": 0.04000382372772795,
+        "PAM50_p": 0.3065783552516146,
+        "ESTIMATE_TUMORPURITY_r2": 0.033980498490649276,
+        "ESTIMATE_TUMORPURITY_p": 0.04209572696665007,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.1450560271759065,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 6.799502233519336e-05,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.9334655962423113,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.04839977776902688
+      },
+      {
+        "pc": "PC9",
+        "explained_variance_ratio": 0.020621308850590183,
+        "TMT_PLEX_single115_r2": 0.01793865702336328,
+        "TMT_PLEX_single115_p": 0.9999358286132077,
+        "TMT_CHANNEL_single115_r2": 0.09682617753856533,
+        "TMT_CHANNEL_single115_p": 0.196337753741805,
+        "PAM50_r2": 0.12095223850534648,
+        "PAM50_p": 0.004284598473541522,
+        "ESTIMATE_TUMORPURITY_r2": 0.17547628481268995,
+        "ESTIMATE_TUMORPURITY_p": 1.5708880745561894e-06,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.4641151803741313,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.03142006354311106,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.07045798709396991,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.15242760159962054
+      },
+      {
+        "pc": "PC10",
+        "explained_variance_ratio": 0.018730419014311106,
+        "TMT_PLEX_single115_r2": 0.02123054690344211,
+        "TMT_PLEX_single115_p": 0.9998188325733678,
+        "TMT_CHANNEL_single115_r2": 0.05174991886493476,
+        "TMT_CHANNEL_single115_p": 0.6707405561697772,
+        "PAM50_r2": 0.20850633838184615,
+        "PAM50_p": 1.5124149558531227e-05,
+        "ESTIMATE_TUMORPURITY_r2": 0.034761811961689815,
+        "ESTIMATE_TUMORPURITY_p": 0.039761221237563316,
+        "ESTIMATE_TUMORPURITY_spearman_rho": 0.20611590074713917,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.02408687057780621,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.11390565812545665,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.15175206250685983
+      }
+    ],
+    "dendrogram": {
+      "ward_euclidean_k_pam50_ari": 0.29827087081783976,
+      "ward_euclidean_k_pam50_nmi": 0.4302247053106418,
+      "ward_euclidean_k_plex_single115_ari": -0.015200046316289987,
+      "ward_euclidean_k_plex_single115_nmi": 0.27472451008616067,
+      "ward_correlation_k_pam50_ari": 0.32399948621104774,
+      "ward_correlation_k_pam50_nmi": 0.4359521736868851,
+      "ward_correlation_k_plex_single115_ari": -0.03825146877279586,
+      "ward_correlation_k_plex_single115_nmi": 0.2726896623953001
+    },
+    "feature_susceptibility": {
+      "TMT_PLEX_single115": {
+        "n_tested": 19034,
+        "frac_fdr_lt_0_05": 0.0005253756435851634,
+        "median_r2": 0.027209797753154512
+      },
+      "TMT_CHANNEL_single115": {
+        "n_tested": 19034,
+        "frac_fdr_lt_0_05": 0.0005779132079436797,
+        "median_r2": 0.07965387035738451
+      },
+      "PAM50": {
+        "n_tested": 19034,
+        "frac_fdr_lt_0_05": 0.4863927708311443,
+        "median_r2": 0.10524054375034657
+      },
+      "ESTIMATE_TUMORPURITY": {
+        "n_tested": 19034,
+        "frac_fdr_lt_0_05": 0.07602185562677315,
+        "median_r2": 0.0126863347298124
+      },
+      "ISCHEMIA_TIME_IN_MINUTES": {
+        "n_tested": 19034,
+        "frac_fdr_lt_0_05": 0.0,
+        "median_r2": 0.00633486083596284
+      }
+    },
+    "confounding": {
+      "tmt_plex_single115_vs_pam50": {
+        "n": 115,
+        "n_rows": 15,
+        "n_cols": 5,
+        "chi2": 39.64146938452494,
+        "cramers_v": 0.29355937620464945,
+        "perm_p": 0.9744025597440256,
+        "n_perm": 10000
+      },
+      "tmt_channel_single115_vs_pam50": {
+        "n": 115,
+        "n_rows": 9,
+        "n_cols": 5,
+        "chi2": 18.97627615058934,
+        "cramers_v": 0.20310778970884305,
+        "perm_p": 0.9818018198180182,
+        "n_perm": 10000
+      },
+      "ESTIMATE_TUMORPURITY_vs_pam50_kruskal": {
+        "H": 3.4932133450919878,
+        "p": 0.47891102037372224
+      },
+      "ISCHEMIA_TIME_IN_MINUTES_vs_pam50_kruskal": {
+        "H": 4.554424683889487,
+        "p": 0.33614281097252546
+      }
+    }
+  },
+  "post_combat_single_plex_n115": {
+    "n_samples": 115,
+    "n_single_plex_samples": 115,
+    "n_multiplex_samples": 0,
+    "n_features_audited": 18857,
+    "min_non_missing_frac": 0.5,
+    "pc_audit": [
+      {
+        "pc": "PC1",
+        "explained_variance_ratio": 0.08150781622896318,
+        "TMT_PLEX_single115_r2": 0.008255982182240298,
+        "TMT_PLEX_single115_p": 0.9999995745340059,
+        "TMT_CHANNEL_single115_r2": 0.042204061141061476,
+        "TMT_CHANNEL_single115_p": 0.7892420424849486,
+        "PAM50_r2": 0.6459906621950142,
+        "PAM50_p": 5.733938612760146e-24,
+        "ESTIMATE_TUMORPURITY_r2": 0.009335302347679873,
+        "ESTIMATE_TUMORPURITY_p": 0.30431975547902707,
+        "ESTIMATE_TUMORPURITY_spearman_rho": 0.158549672532155,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.026408822986880465,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.10987573396340236,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.16956157336474012
+      },
+      {
+        "pc": "PC2",
+        "explained_variance_ratio": 0.0712619881212706,
+        "TMT_PLEX_single115_r2": 0.014970741607013125,
+        "TMT_PLEX_single115_p": 0.9999794451552008,
+        "TMT_CHANNEL_single115_r2": 0.06117176752534225,
+        "TMT_CHANNEL_single115_p": 0.5498581677825753,
+        "PAM50_r2": 0.34344894956747,
+        "PAM50_p": 1.7717220524591651e-09,
+        "ESTIMATE_TUMORPURITY_r2": 0.06347261939111737,
+        "ESTIMATE_TUMORPURITY_p": 0.006604085537389227,
+        "ESTIMATE_TUMORPURITY_spearman_rho": 0.2779689102817013,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.003109156349201673,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.5855223797906813,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.016945294967904843
+      },
+      {
+        "pc": "PC3",
+        "explained_variance_ratio": 0.04538488500555626,
+        "TMT_PLEX_single115_r2": 0.02196036366271745,
+        "TMT_PLEX_single115_p": 0.9997775659145857,
+        "TMT_CHANNEL_single115_r2": 0.04685524278689732,
+        "TMT_CHANNEL_single115_p": 0.7328358707471746,
+        "PAM50_r2": 0.22421750518144687,
+        "PAM50_p": 1.1497217759702423e-05,
+        "ESTIMATE_TUMORPURITY_r2": 0.08611040905425489,
+        "ESTIMATE_TUMORPURITY_p": 0.0014583125421798995,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.24681606565138484,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.019224753295681848,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.17333250858032387,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.16232212419481698
+      },
+      {
+        "pc": "PC4",
+        "explained_variance_ratio": 0.03794931760126974,
+        "TMT_PLEX_single115_r2": 0.008202526594055261,
+        "TMT_PLEX_single115_p": 0.9999995925127814,
+        "TMT_CHANNEL_single115_r2": 0.06314101489949471,
+        "TMT_CHANNEL_single115_p": 0.5251663124909545,
+        "PAM50_r2": 0.035427217691099966,
+        "PAM50_p": 0.4055326800031024,
+        "ESTIMATE_TUMORPURITY_r2": 0.00892903455949492,
+        "ESTIMATE_TUMORPURITY_p": 0.31513263261843,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.14316262921170994,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.007174620187269813,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.40696227189887385,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.1376517682856614
+      },
+      {
+        "pc": "PC5",
+        "explained_variance_ratio": 0.033554779852586286,
+        "TMT_PLEX_single115_r2": 0.006759265952261533,
+        "TMT_PLEX_single115_p": 0.9999998881366216,
+        "TMT_CHANNEL_single115_r2": 0.07452620788172869,
+        "TMT_CHANNEL_single115_p": 0.39182892221349797,
+        "PAM50_r2": 0.03349693209477208,
+        "PAM50_p": 0.4363678268090395,
+        "ESTIMATE_TUMORPURITY_r2": 0.0060209799448917856,
+        "ESTIMATE_TUMORPURITY_p": 0.40978793564465593,
+        "ESTIMATE_TUMORPURITY_spearman_rho": 0.09988163812830426,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.014225178647536372,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.2421064236111898,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.1516450548541801
+      },
+      {
+        "pc": "PC6",
+        "explained_variance_ratio": 0.030964721213226687,
+        "TMT_PLEX_single115_r2": 0.0070721900419408,
+        "TMT_PLEX_single115_p": 0.9999998484923902,
+        "TMT_CHANNEL_single115_r2": 0.09102689656919762,
+        "TMT_CHANNEL_single115_p": 0.23816447432063992,
+        "PAM50_r2": 0.02480193893631603,
+        "PAM50_p": 0.5939811528935947,
+        "ESTIMATE_TUMORPURITY_r2": 0.04778631846051826,
+        "ESTIMATE_TUMORPURITY_p": 0.0189209337627843,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.23139745916515425,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.09402258973114938,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.0021343030410825906,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.2629587741738898
+      },
+      {
+        "pc": "PC7",
+        "explained_variance_ratio": 0.02674871715598427,
+        "TMT_PLEX_single115_r2": 0.018007842420503413,
+        "TMT_PLEX_single115_p": 0.9999342717393802,
+        "TMT_CHANNEL_single115_r2": 0.057433210435832174,
+        "TMT_CHANNEL_single115_p": 0.5975195376095379,
+        "PAM50_r2": 0.04679643639235195,
+        "PAM50_p": 0.2560600836246528,
+        "ESTIMATE_TUMORPURITY_r2": 0.01218099711722168,
+        "ESTIMATE_TUMORPURITY_p": 0.24030622940236346,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.09700149925037482,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.0041107525304274,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.5305217499134939,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.05746831935947819
+      },
+      {
+        "pc": "PC8",
+        "explained_variance_ratio": 0.023728284245430734,
+        "TMT_PLEX_single115_r2": 0.019398856082967653,
+        "TMT_PLEX_single115_p": 0.999895772070463,
+        "TMT_CHANNEL_single115_r2": 0.09356165236982897,
+        "TMT_CHANNEL_single115_p": 0.2191231784941275,
+        "PAM50_r2": 0.05891257143105321,
+        "PAM50_p": 0.1503259379558683,
+        "ESTIMATE_TUMORPURITY_r2": 0.006694332213764204,
+        "ESTIMATE_TUMORPURITY_p": 0.3846920816487448,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.03963544543517715,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.0002551210312209297,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.8759534571922265,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": 0.0001597407142524966
+      },
+      {
+        "pc": "PC9",
+        "explained_variance_ratio": 0.022035976347805984,
+        "TMT_PLEX_single115_r2": 0.016312500163307837,
+        "TMT_PLEX_single115_p": 0.999964615652069,
+        "TMT_CHANNEL_single115_r2": 0.10510805665294853,
+        "TMT_CHANNEL_single115_p": 0.14683803280758986,
+        "PAM50_r2": 0.16042636877494656,
+        "PAM50_p": 0.0006538791756421358,
+        "ESTIMATE_TUMORPURITY_r2": 0.19049641739759648,
+        "ESTIMATE_TUMORPURITY_p": 1.0815725675478838e-06,
+        "ESTIMATE_TUMORPURITY_spearman_rho": -0.49758541781740717,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.028776323287702202,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.09494136750015403,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.12923662745883988
+      },
+      {
+        "pc": "PC10",
+        "explained_variance_ratio": 0.018461557795638225,
+        "TMT_PLEX_single115_r2": 0.018329965086334554,
+        "TMT_PLEX_single115_p": 0.999926609765302,
+        "TMT_CHANNEL_single115_r2": 0.04878803541982085,
+        "TMT_CHANNEL_single115_p": 0.7085478778846246,
+        "PAM50_r2": 0.17224622285835384,
+        "PAM50_p": 0.0003196377047928564,
+        "ESTIMATE_TUMORPURITY_r2": 0.09874386375467761,
+        "ESTIMATE_TUMORPURITY_p": 0.0006261049319477738,
+        "ESTIMATE_TUMORPURITY_spearman_rho": 0.2965832873037166,
+        "ISCHEMIA_TIME_IN_MINUTES_r2": 0.0034163663934313605,
+        "ISCHEMIA_TIME_IN_MINUTES_p": 0.5675337342904682,
+        "ISCHEMIA_TIME_IN_MINUTES_spearman_rho": -0.07440083507024284
+      }
+    ],
+    "dendrogram": {
+      "ward_euclidean_k_pam50_ari": 0.33368334219638013,
+      "ward_euclidean_k_pam50_nmi": 0.4395494557453293,
+      "ward_euclidean_k_plex_single115_ari": -0.0051266035802874236,
+      "ward_euclidean_k_plex_single115_nmi": 0.31450310634912887,
+      "ward_correlation_k_pam50_ari": 0.2856322381348944,
+      "ward_correlation_k_pam50_nmi": 0.3958559364249537,
+      "ward_correlation_k_plex_single115_ari": -0.0265268706313739,
+      "ward_correlation_k_plex_single115_nmi": 0.2907036383397338
+    },
+    "feature_susceptibility": {
+      "TMT_PLEX_single115": {
+        "n_tested": 18857,
+        "frac_fdr_lt_0_05": 0.0005833377525587315,
+        "median_r2": 0.027210210645281414
+      },
+      "TMT_CHANNEL_single115": {
+        "n_tested": 18857,
+        "frac_fdr_lt_0_05": 0.0005833377525587315,
+        "median_r2": 0.07932760640290405
+      },
+      "PAM50": {
+        "n_tested": 18857,
+        "frac_fdr_lt_0_05": 0.45993530254017073,
+        "median_r2": 0.10765156196772722
+      },
+      "ESTIMATE_TUMORPURITY": {
+        "n_tested": 18857,
+        "frac_fdr_lt_0_05": 0.04751551148114758,
+        "median_r2": 0.011777926542355089
+      },
+      "ISCHEMIA_TIME_IN_MINUTES": {
+        "n_tested": 18857,
+        "frac_fdr_lt_0_05": 0.000318184228668399,
+        "median_r2": 0.007387035785819257
+      }
+    },
+    "confounding": {
+      "tmt_plex_single115_vs_pam50": {
+        "n": 115,
+        "n_rows": 15,
+        "n_cols": 5,
+        "chi2": 39.64146938452494,
+        "cramers_v": 0.29355937620464945,
+        "perm_p": 0.9726027397260274,
+        "n_perm": 10000
+      },
+      "tmt_channel_single115_vs_pam50": {
+        "n": 115,
+        "n_rows": 9,
+        "n_cols": 5,
+        "chi2": 18.97627615058934,
+        "cramers_v": 0.20310778970884305,
+        "perm_p": 0.9799020097990201,
+        "n_perm": 10000
+      },
+      "ESTIMATE_TUMORPURITY_vs_pam50_kruskal": {
+        "H": 3.3484221625450914,
+        "p": 0.5012969357635004
+      },
+      "ISCHEMIA_TIME_IN_MINUTES_vs_pam50_kruskal": {
+        "H": 3.8686113511784126,
+        "p": 0.4240792981127586
+      }
+    }
+  },
+  "combat_diag_all122": {
+    "mod": null,
+    "multiplex_mode": "average_constituent_plexes",
+    "n_single_plex_samples": 115,
+    "n_multiplex_samples": 7,
+    "n_single_plex_batches": 15,
+    "n_features_total": 24424,
+    "n_features_adjusted": 24424
+  },
+  "combat_diag_single_plex_n115": {
+    "mod": null,
+    "multiplex_mode": "exclude",
+    "n_single_plex_samples": 115,
+    "n_multiplex_samples": 7,
+    "n_single_plex_batches": 15,
+    "n_features_total": 24424,
+    "n_features_adjusted": 24424
+  }
+}
