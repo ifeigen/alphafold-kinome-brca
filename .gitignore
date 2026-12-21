@@ -18,3 +18,13 @@ results/**/stage_cache/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Transient LaTeX build artifacts (keep paper/main.tex, references.bib, main.pdf, figures/)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
