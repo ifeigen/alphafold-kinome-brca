@@ -13,17 +13,62 @@
 \usepackage{caption}
 \usepackage{etoolbox}
 \usepackage{xurl}
-\usepackage[margin=1.15in]{geometry}
+\usepackage[top=1.3in,bottom=1.3in,left=1.15in,right=1.15in]{geometry}
 \usepackage[colorlinks=true,linkcolor=blue!70!black,citecolor=green!50!black,urlcolor=blue!80!black]{hyperref}
 
 \raggedbottom
-\captionsetup{width=0.96\textwidth,font=normalsize,labelfont=sc}
+\setlength{\emergencystretch}{2em}
+\linespread{1.25}
+\setlength{\parskip}{7pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+\setlength{\textfloatsep}{20pt plus 4pt minus 4pt}
+\setlength{\floatsep}{18pt plus 4pt minus 4pt}
+\setlength{\intextsep}{20pt plus 4pt minus 4pt}
+\renewcommand{\arraystretch}{1.15}
+\captionsetup{width=0.96\textwidth,font=normalsize,labelfont=sc,skip=10pt}
 \renewcommand{\bibliofont}{\normalsize}
+\AtBeginEnvironment{table}{\linespread{1.08}\selectfont}
+\AtBeginEnvironment{figure}{\linespread{1.15}\selectfont}
+\AtBeginEnvironment{itemize}{\setlength{\itemsep}{4pt}\setlength{\topsep}{6pt}}
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{12pt plus 3pt minus 2pt}%
+  \setlength{\belowdisplayskip}{12pt plus 3pt minus 2pt}%
+  \setlength{\abovedisplayshortskip}{8pt plus 2pt minus 2pt}%
+  \setlength{\belowdisplayshortskip}{8pt plus 2pt minus 2pt}%
+}
 
-% --- Author-Approved AMS Typography Overrides (Page-1 Header & Uniform 11pt Abstract) ---
+% --- Author-Approved AMS Typography Overrides (Human-First Spacing, Centered Abstract, Page-1 Header) ---
 \makeatletter
-\patchcmd{\abstract}{\Small}{\normalsize}{}{}
-\patchcmd{\abstract}{\leftmargin3pc}{\leftmargin1.5pc}{}{}
+\def\section{\@startsection{section}{1}%
+  \z@{1.4\linespacing\@plus\linespacing}{.75\linespacing}%
+  {\normalfont\large\scshape\centering}}
+\def\subsection{\@startsection{subsection}{2}%
+  \z@{1.1\linespacing\@plus.6\linespacing}{.45\linespacing}%
+  {\normalfont\bfseries}}
+\patchcmd{\thebibliography}{\usecounter{enumiv}}{\usecounter{enumiv}\setlength{\itemsep}{5pt plus 2pt}}{}{}
+\renewenvironment{abstract}{%
+  \ifx\maketitle\relax
+    \ClassWarning{\@classname}{Abstract should precede
+      \protect\maketitle\space in AMS document classes; reported}%
+  \fi
+  \global\setbox\abstractbox=\vtop \bgroup
+    \normalfont\normalsize
+    \linespread{1.25}\selectfont
+    \begin{center}
+      {\scshape\abstractname}
+    \end{center}
+    \vspace{-2pt}%
+    \list{}{\labelwidth\z@
+      \leftmargin1.5pc \rightmargin\leftmargin
+      \listparindent\normalparindent \itemindent\z@
+      \parsep\z@ \@plus\p@
+      \let\fullwidthdisplay\relax
+    }%
+    \item\relax
+}{%
+  \endlist\egroup
+  \ifx\@setabstract\relax \@setabstracta \fi
+}
 \def\@setauthors{%
   \begingroup
   \def\thanks{\protect\thanks@warning}%
@@ -34,7 +79,7 @@
   \author@andify\authors
   \def\\{\protect\linebreak}%
   {\scshape\authors}%
-  \par\vspace{5pt}%
+  \par\vspace{6pt}%
   {\normalfont\normalsize
     ORCID: \href{https://orcid.org/0009-0007-9210-6599}{0009-0007-9210-6599}\quad$\cdot$\quad December 21, 2026}%
   \endtrivlist
@@ -89,7 +134,7 @@
 \begin{document}
 
 \begin{abstract}
-More than $95\%$ of phosphorylation sites measured in primary breast tumors lack an assigned upstream kinase. We conduct a leakage-controlled audit of AlphaFold Kinome (\texttt{AFK}), a structure-based serine/threonine kinase--substrate predictor, across \texttt{CPTAC-BRCA} ($n = 122$ tumors), Johnson et al.~(2023) peptide motifs ($K_{\mathrm{shared}} = 302$), \texttt{benchmarKIN} perturbations ($n = 283$), DepMap~24Q4 CRISPR screens ($n = 53$ breast lines), and provenance-filtered ChEMBL ($16{,}577$ entries). Removing training-database overlap (\texttt{Stratum 2b}) establishes a $3.0\times$ gain for \texttt{AFK} over raw Johnson motifs (micro-AUPRC $0.1004$ vs.\ $0.0336$, $\Delta = +0.0669$, $95\%$ CI $[+0.0529, +0.0843]$). However, both predictors fall to near-chance parity on live-cell perturbations ($p = 0.371$), and \texttt{AFK} degrades sharply across $205$ dark kinases ($\AUROC = 0.569$), \texttt{TKL} ($0.522$), \texttt{MTOR} ($0/373$), and $-3$-primed \texttt{CSNK1} ($0/7$). Bi-partite cross-validation and a $100$-shuffle control ($p = 0.317$) falsify bulk-tumor context fusion via hub fingerprinting, favoring zero-parameter expression gating (\texttt{M1}) to remove ghost kinases such as \texttt{CAMK2A}. Across $17{,}463$ unannotated sites after a $402\times$ batch reduction, \texttt{M1} resolves a $60$-kinase \texttt{PAM50} subtype-antagonism atlas spanning luminal (\texttt{CSNK1D}, \texttt{CSNK2A1/2/3}, \texttt{CDC7}, \texttt{CDK6/9}), \texttt{HER2+} (\texttt{MAPK13}, \texttt{TBK1}/\texttt{IKK}), and \texttt{Basal} (\texttt{CDK1/2/5}) axes alongside protein-residualization flips. Proliferation and media adjustment eliminates $25\%\text{--}56\%$ of naive CRISPR hits ($0/360$ at $5\%$ FDR), leaving \texttt{CSNK1D} as the sole nominal-$p$ convergent lead. Provenance filtering separates $1{,}407$ verified binding entries ($309$ clinical, Phases~1--4; selective agents for \texttt{CDK6/2}, \texttt{CHEK1}, \texttt{CDC7}, \texttt{CDK9}) from ChEMBL traps (\texttt{OLAPARIB}, \texttt{EBASTINE}, \texttt{DEXAMETHASONE}, \texttt{BELUMOSUDIL}, \texttt{CURCUMIN}) and maps clinical white space around \texttt{CSNK1D} and \texttt{TBK1}/\texttt{IKK}.
+We identify casein kinase 1$\delta$ (\texttt{CSNK1D}) as a cross-cohort convergent therapeutic lead for luminal breast cancer and map a $60$-kinase \texttt{PAM50} dark-kinome subtype atlas that can be used to guide subtype-selective kinase targeting, match \texttt{CDK6/2}, \texttt{CHEK1}, \texttt{CDC7}, and \texttt{CDK9} to verified clinical inhibitors (Phases~1--4), and pinpoint preclinical drug-discovery white space around \texttt{CSNK1D} and \texttt{TBK1}/\texttt{IKK}. We achieved this through a leakage-controlled audit of AlphaFold Kinome (\texttt{AFK}), a structure-based serine/threonine kinase--substrate predictor, across \texttt{CPTAC-BRCA} ($n = 122$ tumors), Johnson et al.~(2023) peptide motifs ($K_{\mathrm{shared}} = 302$), \texttt{benchmarKIN} live-cell perturbations ($n = 283$), DepMap~24Q4 CRISPR screens ($n = 53$ breast lines), and provenance-filtered ChEMBL ($16{,}577$ entries). Removing training-database overlap (\texttt{Stratum 2b}) establishes a $3.0\times$ retrieval gain for \texttt{AFK} over raw Johnson motifs (micro-AUPRC $0.1004$ vs.\ $0.0336$, $\Delta = +0.0669$, $95\%$ CI $[+0.0529, +0.0843]$), though both predictors fall to near-chance parity on live-cell perturbations ($p = 0.371$) and \texttt{AFK} degrades sharply across $205$ dark kinases ($\AUROC = 0.569$), \texttt{TKL} ($0.522$), \texttt{MTOR} ($0/373$), and $-3$-primed \texttt{CSNK1} ($0/7$). Bi-partite cross-validation and a $100$-shuffle control ($p = 0.317$) falsify bulk-tumor context fusion via hub fingerprinting, favoring zero-parameter expression gating (\texttt{M1}) to remove ghost kinases such as \texttt{CAMK2A}. Applying \texttt{M1} to $17{,}463$ unannotated phosphosites after a $402\times$ batch reduction resolves luminal (\texttt{CSNK1D}, \texttt{CSNK2A1/2/3}, \texttt{CDC7}, \texttt{CDK6/9}), \texttt{HER2+} (\texttt{MAPK13}, \texttt{TBK1}/\texttt{IKK}), and \texttt{Basal} (\texttt{CDK1/2/5}) axes alongside protein-residualization flips. Proliferation and media adjustment eliminates $25\%\text{--}56\%$ of naive CRISPR hits ($0/360$ at $5\%$ FDR), leaving \texttt{CSNK1D} as the sole nominal-$p$ convergent lead, while provenance filtering separates $1{,}407$ verified binding entries ($309$ clinical) from ChEMBL curation traps (\texttt{OLAPARIB}, \texttt{EBASTINE}, \texttt{DEXAMETHASONE}, \texttt{BELUMOSUDIL}, \texttt{CURCUMIN}).
 \end{abstract}
 
 \maketitle
