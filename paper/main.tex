@@ -25,7 +25,7 @@
 \setlength{\floatsep}{18pt plus 4pt minus 4pt}
 \setlength{\intextsep}{20pt plus 4pt minus 4pt}
 \renewcommand{\arraystretch}{1.15}
-\captionsetup{width=0.96\textwidth,font=normalsize,labelfont=sc,skip=10pt}
+\captionsetup{width=0.96\textwidth,font=small,labelfont=sc,skip=10pt}
 \renewcommand{\bibliofont}{\normalsize}
 \AtBeginEnvironment{table}{\linespread{1.08}\selectfont}
 \AtBeginEnvironment{figure}{\linespread{1.15}\selectfont}
@@ -37,14 +37,19 @@
   \setlength{\belowdisplayshortskip}{8pt plus 2pt minus 2pt}%
 }
 
-% --- Author-Approved AMS Typography Overrides (Human-First Spacing, Centered Abstract, Page-1 Header) ---
+% --- Author-Approved AMS Typography Overrides (Visual Hierarchy, Human-First Spacing, Stacked Header) ---
 \makeatletter
+\def\@settitle{\begin{center}%
+  \LARGE\bfseries\linespread{1.15}\selectfont
+  \@title
+  \end{center}%
+}
 \def\section{\@startsection{section}{1}%
-  \z@{1.4\linespacing\@plus\linespacing}{.75\linespacing}%
-  {\normalfont\large\scshape\centering}}
+  \z@{1.5\linespacing\@plus\linespacing}{.8\linespacing}%
+  {\normalfont\Large\scshape\centering}}
 \def\subsection{\@startsection{subsection}{2}%
-  \z@{1.1\linespacing\@plus.6\linespacing}{.45\linespacing}%
-  {\normalfont\bfseries}}
+  \z@{1.2\linespacing\@plus.6\linespacing}{.45\linespacing}%
+  {\normalfont\large\bfseries}}
 \patchcmd{\thebibliography}{\usecounter{enumiv}}{\usecounter{enumiv}\setlength{\itemsep}{5pt plus 2pt}}{}{}
 \renewenvironment{abstract}{%
   \ifx\maketitle\relax
@@ -53,11 +58,12 @@
   \fi
   \global\setbox\abstractbox=\vtop \bgroup
     \normalfont\normalsize
-    \linespread{1.25}\selectfont
+    \linespread{1.22}\selectfont
+    \setlength{\parskip}{0pt}%
     \begin{center}
-      {\scshape\abstractname}
+      {\large\scshape\abstractname}
     \end{center}
-    \vspace{-2pt}%
+    \vspace{-4pt}%
     \list{}{\labelwidth\z@
       \leftmargin1.5pc \rightmargin\leftmargin
       \listparindent\normalparindent \itemindent\z@
@@ -72,16 +78,19 @@
 \def\@setauthors{%
   \begingroup
   \def\thanks{\protect\thanks@warning}%
+  \setlength{\parskip}{0pt}%
   \trivlist
-  \centering\normalsize \@topsep18\p@\relax
+  \centering \@topsep24\p@\relax
   \advance\@topsep by -\baselineskip
   \item\relax
   \author@andify\authors
   \def\\{\protect\linebreak}%
-  {\scshape\authors}%
-  \par\vspace{6pt}%
+  {\large\scshape\authors}%
+  \par\vspace{5pt}%
   {\normalfont\normalsize
-    ORCID: \href{https://orcid.org/0009-0007-9210-6599}{0009-0007-9210-6599}\quad$\cdot$\quad December 21, 2026}%
+    ORCID: \href{https://orcid.org/0009-0007-9210-6599}{0009-0007-9210-6599}}%
+  \par\vspace{3pt}%
+  {\normalfont\small\color{black!65}December 21, 2026}%
   \endtrivlist
   \endgroup
 }
@@ -126,7 +135,7 @@
 \newcommand{\I}{\mathbb{I}}
 \newcommand{\E}{\mathbb{E}}
 
-\title[Auditing AlphaFold Kinome in Human Breast Cancer]{Leakage-Controlled Auditing of AlphaFold Kinome in Human Breast Cancer: Calibration Boundaries, Dark-Kinome Subtype Antagonism, and Translational Targetability}
+\title[Illuminating the Dark Kinome of Human Breast Cancer]{Illuminating the Dark Kinome\\of Human Breast Cancer\\[8pt]{\normalfont\large\itshape Promise, Boundaries, and Therapeutic Horizons of AlphaFold Kinome}}
 
 \author[Immanuel A. Garibaldi]{Immanuel A. Garibaldi}
 \date{}
