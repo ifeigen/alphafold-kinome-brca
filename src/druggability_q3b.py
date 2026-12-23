@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 from pathlib import Path
 from typing import Any, Sequence
@@ -127,6 +128,66 @@ _PAN_ASSAY_BRENK_MOTIFS: frozenset[str] = frozenset(
         "rhodanine",
     }
 )
+
+# v1.0.1: Deterministic BAO_0000219 intact-cell indirect PD classifier.
+# ChEMBL sometimes tags indirect cell-based phosphorylation/degradation Western blots
+# (e.g., LUNRESERTIB pCDK1 in HCC1569, MONZOSERTIB pMCM2 in SW-620, IMD-0354 IkBalpha in Jurkat)
+# as assay_type == 'B' while also tagging recombinant Sf9/Sf21/baculovirus/oocyte biochemical
+# assays and live-cell NanoBRET target-engagement assays as BAO_0000219.
+_RECOMB_HOST_ASSAY_RE = re.compile(
+    r"\b(recombinant|sf9|sf21|baculovir|insect cell|escherichia coli|e\.\s*coli|bl21|hms174|"
+    r"his6|his-tagged|6xhis|gst-tagged|gst tagged|purified|low atp kinase assay|"
+    r"kinase assay:.*investigated for their)\b",
+    re.I,
+)
+_OOCYTE_ENZYME_ASSAY_RE = re.compile(r"\boocytes?\b", re.I)
+_DIRECT_ENGAGEMENT_ASSAY_RE = re.compile(
+    r"\b(nanobret|nanoluc|displacement of fluorescent tracer|kinomescan|kinobeads)\b",
+    re.I,
+)
+_EXPLICIT_CELL_WB_RE = re.compile(r"\b(in[- ]cell western|western blot|immunoblot)\b", re.I)
+_ASSAY_BAO_CACHE_STATE: dict[str, Any] = {"key": None, "data": {}}
+
+
+def load_chembl_assay_bao_cache(cache_dir: Path = CACHE_DIR / "chembl") -> dict[str, dict[str, Any]]:
+    """Load disk-cached ChEMBL assay BAO metadata (`assay_bao_cache.json`) keyed by `assay_chembl_id`."""
+    cf = cache_dir / "assay_bao_cache.json"
+    if not cf.exists():
+        return {}
+    st = cf.stat()
+    key = (str(cf.resolve()), st.st_mtime_ns, st.st_size)
+    if _ASSAY_BAO_CACHE_STATE["key"] != key:
+        _ASSAY_BAO_CACHE_STATE["data"] = json.loads(cf.read_text(encoding="utf-8"))
+        _ASSAY_BAO_CACHE_STATE["key"] = key
+    return _ASSAY_BAO_CACHE_STATE["data"]
+
+
+def is_intact_cell_indirect_pd_assay(
+    bao_format: str | None,
+    assay_description: str | None,
+    assay_cell_type: str | None = None,
+) -> bool:
+    """
+    Return True when a ChEMBL `assay_type == 'B'` record represents an intact-cell indirect
+    pharmacodynamic readout (e.g., Western blot / In-cell Western downstream phosphorylation
+    or degradation) rather than cell-free binding, recombinant-host biochemical enzyme assay,
+    purified oocyte enzyme, or direct NanoBRET target engagement.
+    """
+    bf = (bao_format or "").strip()
+    desc = (assay_description or "").strip()
+    cell = (assay_cell_type or "").strip().lower()
+
+    if bf and bf != "BAO_0000219":
+        return False
+    if _DIRECT_ENGAGEMENT_ASSAY_RE.search(desc):
+        return False
+    if cell in {"sf9", "sf21", "insect cell", "oocyte"}:
+        return False
+    if _RECOMB_HOST_ASSAY_RE.search(desc) or _OOCYTE_ENZYME_ASSAY_RE.search(desc):
+        return False
+    if bf == "BAO_0000219":
+        return True
+    return bool(_EXPLICIT_CELL_WB_RE.search(desc))
 
 CLINICAL_POSITIVE_CONTROLS: tuple[str, ...] = (
     "lapatinib",
@@ -483,6 +544,7 @@ def prefilter_clean_molecule_ids(
 def filter_potent_chembl_activities(
     raw_activities: Sequence[dict[str, Any]],
     max_nm: float = 1000.0,
+    assay_meta_by_id: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """
     Pure deterministic Blocker 9 bioactivity filter:
@@ -530,6 +592,17 @@ def filter_potent_chembl_activities(
         doc_id = _clean_opt_str(a.get("document_chembl_id"))
         assay_desc = _clean_opt_str(a.get("assay_description"))
         is_unk_origin = bool(assay_desc and "unknown origin" in assay_desc.lower())
+        meta_map = load_chembl_assay_bao_cache() if assay_meta_by_id is None else assay_meta_by_id
+        ameta = meta_map.get(assay_id, {}) if assay_id else {}
+        bao_fmt = _clean_opt_str(a.get("bao_format")) or _clean_opt_str(ameta.get("bao_format"))
+        assay_cell = _clean_opt_str(a.get("assay_cell_type")) or _clean_opt_str(ameta.get("assay_cell_type"))
+        meta_desc = _clean_opt_str(ameta.get("description"))
+        full_desc = meta_desc if (meta_desc and (not assay_desc or len(meta_desc) >= len(assay_desc))) else assay_desc
+        is_cell_pd = (
+            is_intact_cell_indirect_pd_assay(bao_fmt, full_desc, assay_cell)
+            if (assay_type_u == "B" or assay_type_u is None)
+            else False
+        )
 
         cleaned.append(
             {
@@ -546,6 +619,9 @@ def filter_potent_chembl_activities(
                 "document_chembl_id": doc_id,
                 "assay_description": assay_desc,
                 "is_unknown_origin_assay": is_unk_origin,
+                "bao_format": bao_fmt,
+                "assay_cell_type": assay_cell,
+                "is_intact_cell_pd_assay": bool(is_cell_pd),
             }
         )
     return cleaned
@@ -804,6 +880,7 @@ def classify_moa_and_clinical_caveats(
     n_distinct_docs: int,
     is_unknown_origin_assay: bool,
     brenk_alerts: str | None,
+    is_intact_cell_pd_assay: bool = False,
 ) -> tuple[str, str | None, bool]:
     """
     Gate V3 HB-V3-1: Deterministic clinical provenance & chemical-caveat classifier separating
@@ -831,6 +908,10 @@ def classify_moa_and_clinical_caveats(
 
     if assay_type is not None and assay_type.upper() != "B":
         caveats.append("non_binding_assay_only")
+        demote = True
+
+    if is_intact_cell_pd_assay:
+        caveats.append("intact_cell_pd_assay")
         demote = True
 
     if is_unknown_origin_assay:
@@ -872,6 +953,7 @@ def assemble_q3b_druggability_tables(
     audited_molecule_ids: set[str] | None = None,
     reference_controls: Sequence[str] = CLINICAL_POSITIVE_CONTROLS,
     out_reference_controls_csv: Path | None = None,
+    assay_meta_by_id: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, pl.DataFrame]:
     """
     Build clean Q3b druggability tables enforcing ALL Blocker 9, Gate V2 HB-5A, and Gate V3 HB-V3-1 contracts:
@@ -911,13 +993,34 @@ def assemble_q3b_druggability_tables(
         b_docs = {str(x["document_chembl_id"]) for x in b_acts if x.get("document_chembl_id")}
 
         # Prefer direct biochemical/binding (`assay_type == 'B'`) pool whenever present;
-        # within pool prefer non-unknown-origin assays, then lowest potency nM!
+        # within pool prefer NON-intact-cell-PD assays FIRST (so cell-free BAO_0000357
+        # assays always outrank intact-cell Western blots even when ChEMBL writes
+        # "(unknown origin)"), then non-unknown-origin assays, then lowest potency nM!
+        meta_map = load_chembl_assay_bao_cache() if assay_meta_by_id is None else assay_meta_by_id
+        for _x in pair_acts:
+            if "is_intact_cell_pd_assay" not in _x:
+                _aid = _clean_opt_str(_x.get("assay_chembl_id"))
+                _am = meta_map.get(_aid, {}) if _aid else {}
+                _bf = _clean_opt_str(_x.get("bao_format")) or _clean_opt_str(_am.get("bao_format"))
+                _ct = _clean_opt_str(_x.get("assay_cell_type")) or _clean_opt_str(_am.get("assay_cell_type"))
+                _md = _clean_opt_str(_am.get("description"))
+                _ad = _clean_opt_str(_x.get("assay_description"))
+                _fd = _md if (_md and (not _ad or len(_md) >= len(_ad))) else _ad
+                _x["bao_format"] = _bf
+                _x["is_intact_cell_pd_assay"] = (
+                    is_intact_cell_indirect_pd_assay(_bf, _fd, _ct)
+                    if str(_x.get("assay_type") or "B").upper() == "B"
+                    else False
+                )
+
         pool = b_acts if b_acts else pair_acts
-        known_origin_pool = [x for x in pool if not bool(x.get("is_unknown_origin_assay", False))]
-        rep_pool = known_origin_pool if known_origin_pool else pool
+        biochem_only = [x for x in pool if not bool(x.get("is_intact_cell_pd_assay", False))]
+        biochem_pool = biochem_only if biochem_only else pool
+        known_origin_pool = [x for x in biochem_pool if not bool(x.get("is_unknown_origin_assay", False))]
+        rep_pool = known_origin_pool if known_origin_pool else biochem_pool
         best_act = min(rep_pool, key=lambda x: (float(x["standard_value_nm"]), str(x.get("assay_chembl_id") or "")))
         is_unk = bool(best_act.get("is_unknown_origin_assay", False)) or (
-            all(bool(x.get("is_unknown_origin_assay", False)) for x in pool)
+            all(bool(x.get("is_unknown_origin_assay", False)) for x in biochem_pool)
         )
         best_by_pair[key] = (best_act, len(all_docs), len(b_docs), is_unk)
 
@@ -977,6 +1080,8 @@ def assemble_q3b_druggability_tables(
 
         assay_type_val = _clean_opt_str(act.get("assay_type"))
         assay_type_u = assay_type_val.upper() if assay_type_val else None
+        is_cell_pd_val = bool(act.get("is_intact_cell_pd_assay", False))
+        bao_fmt_val = _clean_opt_str(act.get("bao_format"))
         moa_class, caveat_flag, is_demoted = classify_moa_and_clinical_caveats(
             pref_name=pname or None,
             broad_moa=broad.get("broad_moa"),
@@ -984,6 +1089,7 @@ def assemble_q3b_druggability_tables(
             n_distinct_docs=n_docs,
             is_unknown_origin_assay=is_unk_origin,
             brenk_alerts=desc.get("brenk_alerts"),
+            is_intact_cell_pd_assay=is_cell_pd_val,
         )
 
         is_ctrl = pname_l in ctrl_names or str(broad.get("broad_pert_iname") or "").strip().lower() in ctrl_names
@@ -1002,6 +1108,8 @@ def assemble_q3b_druggability_tables(
             "effective_pchembl": float(act["effective_pchembl"]),
             "is_left_censored": bool(act["is_left_censored"]),
             "assay_type": assay_type_u,
+            "bao_format": bao_fmt_val,
+            "is_intact_cell_pd_assay": is_cell_pd_val,
             "assay_chembl_id": _clean_opt_str(act.get("assay_chembl_id")),
             "document_chembl_id": _clean_opt_str(act.get("document_chembl_id")),
             "n_distinct_docs": int(n_docs),
@@ -1044,6 +1152,8 @@ def assemble_q3b_druggability_tables(
         "effective_pchembl": pl.Float64,
         "is_left_censored": pl.Boolean,
         "assay_type": pl.Utf8,
+        "bao_format": pl.Utf8,
+        "is_intact_cell_pd_assay": pl.Boolean,
         "assay_chembl_id": pl.Utf8,
         "document_chembl_id": pl.Utf8,
         "n_distinct_docs": pl.Int32,

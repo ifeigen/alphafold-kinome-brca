@@ -349,3 +349,65 @@ def test_hb_v3_1_brenk_curcumin_and_clinical_caveat_demotion() -> None:
     assert "beta-keto/anhydride" in by_name["CURCUMIN"]["brenk_alerts"]
     assert "brenk_alert" in by_name["CURCUMIN"]["clinical_caveat_flag"]
     assert by_name["CURCUMIN"]["is_demoted_caveat"] is True
+
+
+def test_v101_bao_format_intact_cell_pd_demotion() -> None:
+    """
+    v1.0.1 regression test (post-release clinical review):
+      1. Intact-cell indirect PD assays coded `assay_type == 'B'` + `bao_format == 'BAO_0000219'`
+         (e.g., LUNRESERTIB pCDK1 In-cell Western in HCC1569) MUST be flagged `intact_cell_pd_assay`
+         and demoted (`is_demoted_caveat=True`) even with a `-sertib` INN stem.
+      2. When a pair has BOTH a cell-free `BAO_0000357` binding assay (`unknown origin`) and a
+         `BAO_0000219` intact-cell Western blot (e.g., SIMUROSERTIB on CDC7), the cell-free
+         binding assay (`0.424 nM`) MUST win over the cellular PD blot (`17.0 nM`).
+      3. Recombinant expression-host `BAO_0000219` assays (`Sf9` / baculovirus) and live-cell
+         direct NanoBRET target-engagement assays MUST remain verified.
+    """
+    clean_smi = "COc1ccc2ncnc(Nc3ccc(F)c(Cl)c3)c2c1"
+    meta = {
+        "A_LUN": {"bao_format": "BAO_0000219", "assay_cell_type": "HCC1569", "description": "Inhibition of CDK1 phosphorylation in human HCC1569 cells incubated for 6 hrs by In-cell Western assay"},
+        "A_SIM_CELL": {"bao_format": "BAO_0000219", "assay_cell_type": "HeLa", "description": "Inhibition of CDC7 in human HeLa cells assessed as inhibition of MCM2 phosphorylation at Ser40 residue in human HeLa cells after 7 hrs by Western blot analysis"},
+        "A_SIM_FREE": {"bao_format": "BAO_0000357", "assay_cell_type": None, "description": "Binding affinity to CDC7 (unknown origin) assessed as equilibrium dissociation constant"},
+        "A_DIN_SF9": {"bao_format": "BAO_0000219", "assay_cell_type": "Sf9", "description": "Inhibition of CDK1 (unknown origin) expressed in Sf9 insect cells using biotinylated peptide"},
+        "A_NBRET": {"bao_format": "BAO_0000219", "assay_cell_type": "HEK293", "description": "Inhibition of human CK1delta transfected in HEK293 cells using NanoBRET NanoGlo substrate"},
+    }
+    raw_acts = [
+        {"molecule_chembl_id": "M_LUN", "target_chembl_id": "T_CDK1", "standard_type": "IC50", "standard_units": "nM", "standard_value": "23.0", "standard_relation": "=", "pchembl_value": "7.64", "assay_type": "B", "assay_chembl_id": "A_LUN", "document_chembl_id": "D1", "assay_description": meta["A_LUN"]["description"]},
+        {"molecule_chembl_id": "M_SIM", "target_chembl_id": "T_CDC7", "standard_type": "IC50", "standard_units": "nM", "standard_value": "17.0", "standard_relation": "=", "pchembl_value": "7.77", "assay_type": "B", "assay_chembl_id": "A_SIM_CELL", "document_chembl_id": "D2", "assay_description": meta["A_SIM_CELL"]["description"]},
+        {"molecule_chembl_id": "M_SIM", "target_chembl_id": "T_CDC7", "standard_type": "Kd", "standard_units": "nM", "standard_value": "0.424", "standard_relation": "=", "pchembl_value": "9.37", "assay_type": "B", "assay_chembl_id": "A_SIM_FREE", "document_chembl_id": "D2", "assay_description": meta["A_SIM_FREE"]["description"]},
+        {"molecule_chembl_id": "M_DIN", "target_chembl_id": "T_CDK1", "standard_type": "IC50", "standard_units": "nM", "standard_value": "1.0", "standard_relation": "=", "pchembl_value": "9.00", "assay_type": "B", "assay_chembl_id": "A_DIN_SF9", "document_chembl_id": "D3", "assay_description": meta["A_DIN_SF9"]["description"]},
+        {"molecule_chembl_id": "M_DIN", "target_chembl_id": "T_CDK1", "standard_type": "IC50", "standard_units": "nM", "standard_value": "2.0", "standard_relation": "=", "pchembl_value": "8.70", "assay_type": "B", "assay_chembl_id": "A_DIN_SF9", "document_chembl_id": "D4", "assay_description": meta["A_DIN_SF9"]["description"]},
+        {"molecule_chembl_id": "M_NB", "target_chembl_id": "T_CSNK1D", "standard_type": "IC50", "standard_units": "nM", "standard_value": "66.0", "standard_relation": "=", "pchembl_value": "7.18", "assay_type": "B", "assay_chembl_id": "A_NBRET", "document_chembl_id": "D5", "assay_description": meta["A_NBRET"]["description"]},
+        {"molecule_chembl_id": "M_NB", "target_chembl_id": "T_CSNK1D", "standard_type": "IC50", "standard_units": "nM", "standard_value": "70.0", "standard_relation": "=", "pchembl_value": "7.15", "assay_type": "B", "assay_chembl_id": "A_NBRET", "document_chembl_id": "D6", "assay_description": meta["A_NBRET"]["description"]},
+    ]
+    cleaned = filter_potent_chembl_activities(raw_acts, max_nm=1000.0, assay_meta_by_id=meta)
+    mols = {
+        "M_LUN": {"molecule_chembl_id": "M_LUN", "pref_name": "LUNRESERTIB", "max_phase": 2.0, "oral": True, "canonical_smiles": clean_smi, "standard_inchi_key": "AAA11111111111-BBBBBBBBBB-N"},
+        "M_SIM": {"molecule_chembl_id": "M_SIM", "pref_name": "SIMUROSERTIB", "max_phase": 2.0, "oral": True, "canonical_smiles": clean_smi, "standard_inchi_key": "CCC11111111111-DDDDDDDDDD-N"},
+        "M_DIN": {"molecule_chembl_id": "M_DIN", "pref_name": "DINACICLIB", "max_phase": 3.0, "parenteral": True, "canonical_smiles": clean_smi, "standard_inchi_key": "EEE11111111111-FFFFFFFFFF-N"},
+        "M_NB": {"molecule_chembl_id": "M_NB", "pref_name": "NBRET_PROBE", "max_phase": 0.0, "oral": True, "canonical_smiles": clean_smi, "standard_inchi_key": "GGG11111111111-HHHHHHHHHH-N"},
+    }
+    broad_by_name = {
+        "simurosertib": {"broad_pert_iname": "simurosertib", "broad_moa": "kinase inhibitor"},
+        "dinaciclib": {"broad_pert_iname": "dinaciclib", "broad_moa": "CDK inhibitor"},
+        "nbret_probe": {"broad_pert_iname": "nbret_probe", "broad_moa": "kinase inhibitor"},
+    }
+    out = assemble_q3b_druggability_tables(
+        activities=cleaned,
+        molecules_by_id=mols,
+        broad_lookups=({}, {}, broad_by_name),
+        target_to_kinase_name={"T_CDK1": "CDK1", "T_CDC7": "CDC7", "T_CSNK1D": "CSNK1D"},
+        all_kinome_activities=cleaned,
+        audited_molecule_ids=set(mols.keys()),
+        assay_meta_by_id=meta,
+    )
+    by_name = {r["pref_name"]: r for r in out["candidate_compounds"].iter_rows(named=True)}
+    assert by_name["LUNRESERTIB"]["is_intact_cell_pd_assay"] is True
+    assert by_name["LUNRESERTIB"]["is_demoted_caveat"] is True
+    assert "intact_cell_pd_assay" in by_name["LUNRESERTIB"]["clinical_caveat_flag"]
+    assert by_name["SIMUROSERTIB"]["assay_chembl_id"] == "A_SIM_FREE"
+    assert by_name["SIMUROSERTIB"]["best_potency_nm"] == 0.424
+    assert by_name["SIMUROSERTIB"]["bao_format"] == "BAO_0000357"
+    assert by_name["SIMUROSERTIB"]["is_demoted_caveat"] is False
+    assert by_name["DINACICLIB"]["is_demoted_caveat"] is False
+    assert by_name["NBRET_PROBE"]["is_demoted_caveat"] is False

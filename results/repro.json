@@ -34,7 +34,7 @@
     "stage3_q1c": 4118.276,
     "stage4_q2": 9554.818,
     "stage5_q3a": 411.156,
-    "stage6_q3b": 277.338
+    "stage6_q3b": 248.155
   },
   "total_elapsed_sec": 11780.795,
   "peak_rss_mb": 3929.25,
@@ -169,12 +169,12 @@
       "sha256": "9097571521f3ae05c499b8a447c0f8b180b6023bd0a966236251669ae87010ed"
     },
     "results/q3b_inhibitor_shortlist.csv": {
-      "bytes": 4348381,
-      "sha256": "d38a35e323731d17f469593c0d48ac0f5ee4154b00194edfe7400cc37e76cb5b"
+      "bytes": 4650868,
+      "sha256": "bd65029197466eeb469e52dee38df56b23072f7b0a69632a22e33d9f09fcdfeb"
     },
     "results/q3b_selectivity_audit.csv": {
-      "bytes": 2213205,
-      "sha256": "a5c0d1bee18ce3c3dcc0280f5c4fccd644065475ea3dce9f55478d143e122b30"
+      "bytes": 2217308,
+      "sha256": "2acc47107d92711d743c402cf24fcdec459357f13524ae84802d65187ba7818f"
     },
     "results/q3b_excluded_compounds_log.csv": {
       "bytes": 95107,
@@ -182,9 +182,9 @@
     },
     "results/checkpoints/stage6_q3b.done.json": {
       "bytes": 613,
-      "sha256": "025db4a752f42b61c15942c0313de34d7d4596eb1ff1d75937dcfcf03967a553"
+      "sha256": "9f056c9356d3c92edd52647d3eb03612f1c7ab8945f853a03bc6f857f1de2a2e"
     }
   },
-  "stage6_refresh_git_head_sha": "3fb7f5d4a171b51ff6edd6467aed8f97b885445c",
-  "stage6_refresh_timestamp_utc": "2026-12-20T22:27:52.964617+00:00"
+  "stage6_refresh_git_head_sha": "9bccc1f9c8d37fd5039fabac6845e72046b8f6b6",
+  "stage6_refresh_timestamp_utc": "2026-12-23T10:44:38.757556+00:00"
 }
