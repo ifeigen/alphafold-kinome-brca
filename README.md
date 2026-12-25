@@ -1,7 +1,10 @@
 # What AlphaFold-Kinome Sees and Leaves Unseen in Human Breast Cancer
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25524665.svg)](https://doi.org/10.5281/zenodo.25524665)
+
 **Author:** Immanuel A. Garibaldi ([ORCID: 0009-0007-9210-6599](https://orcid.org/0009-0007-9210-6599))  
-**Manuscript:** [paper/main.pdf](paper/main.pdf) (`32` pages, AMS LaTeX, compiled cleanly with `0` warnings)  
+**Release:** `v1.0.2` · **Zenodo DOI:** [10.5281/zenodo.25524665](https://doi.org/10.5281/zenodo.25524665)  
+**Manuscript:** [paper/main.pdf](paper/main.pdf) (`33` pages, AMS LaTeX, compiled cleanly with `0` warnings)  
 **Global Random Seed:** `PYTHONHASHSEED=20261213` (`SEED = 20261213`)  
 **Full-Run Provenance:** [results/repro.json](results/repro.json) (`36/36` output SHA-256 digests) · [data/dataset_manifest.json](data/dataset_manifest.json) (`31/31` dataset artifacts)
 
@@ -26,7 +29,7 @@ More than 95% of phosphorylation sites quantified in primary human breast tumors
 
 3. **Q3 — Confounding-Adjusted Essentiality & Provenance-Filtered Druggability**
    - **DepMap 24Q4 essentiality ladder (`Q3a`):** Adjusting naive CRISPR hits for cell-line growth rate, basal culture media, screen library, and orthogonal proliferation eliminates **$25.0\%\text{--}55.6\%$** of apparent dependencies across all five subtype arms (leaving **$0/360$** discovery kinases at $\beta < 0$, $\mathrm{FDR}_{\mathrm{FL}} < 0.05$, while all four quarantined controls `ERBB2`, `ESR1`, `CDK4`, `PIK3CA` replicate strongly). **`CSNK1D`** (`P48730`) emerges as the sole strict cross-cohort nominal-$p$ convergent lead: hyper-activated in `LumA`/`LumB` tumors ($Z_{\mathrm{res}} = +6.00 / +2.83$) and suppressed in `Basal` ($-7.81$), mirrored by nominal selective essentiality in `Luminal` lines ($n = 6\text{--}7$, `Model4b` $\beta = -0.3147$, $p = 0.0009$, $\mathrm{FDR} = 0.3240$) and resistance in `TNBC` (`Model1b` $\beta = +0.2029$, $p = 0.0006$).
-   - **Provenance-filtered druggability (`Q3b`):** Binding-primary (`assay_type == 'B'`), RDKit `PAINS`/`BRENK`, and mechanism-of-action partitioning separates **$1{,}407$ verified binding rows** ($309$ clinical Phases 1–4, $63$ Phase 4; `STAUROSPORINE` pan-kinase control verified at $114\text{--}377$ off-targets across $22$ queried kinases, median $294$) from **$15{,}170$ demoted caveats** including ChEMBL traps (`OLAPARIB`, `EBASTINE`, `DEXAMETHASONE`, `BELUMOSUDIL`, `ENTRECTINIB`, `CURCUMIN`). Across all $25$ queried kinases, **Tier A** ($8$ kinases: `CDK6`, `CDK2`, `CHEK1`, `CDC7`, `CDK9`, `MAPKAPK2`, `CDK1/5`) matches verified selective clinical inhibitors (noting `TRILACICLIB`'s intravenous myeloprotection route and single-document ChEMBL provenance), **Tier B** ($14$ kinases including `CSNK1D`, `TBK1`, `IKBKB/CHUK/IKBKE`, `CSNK2A1/2/3`, `DYRK2`, `NEK2`, `PRKAA1/2`, `PRKCI/Z`) defines preclinical drug-discovery white space with zero selective approved drugs, and $3$ queried kinases (`PRKACA/B`, `PRKG1`) are suppressed in `ERBB2+`.
+   - **Provenance-filtered druggability (`Q3b`):** Binding-primary (`assay_type == 'B'`), biochemical `BAO_0000219` intact-cell pharmacodynamic (PD) filtering (`124` intact-cell PD rows / `3` clinical demoted), RDKit `PAINS`/`BRENK`, and mechanism-of-action partitioning separates **$1{,}398$ verified biochemical binding rows** ($306$ clinical Phases 1–4, $63$ Phase 4; `STAUROSPORINE` pan-kinase control verified at $114\text{--}377$ off-targets across $22$ queried kinases, median $294$) from **$15{,}179$ demoted caveats** ($68$ clinical, $6$ Phase 4) including ChEMBL curation traps (`OLAPARIB`, `EBASTINE`, `DEXAMETHASONE`, `BELUMOSUDIL`, `ENTRECTINIB`, `CURCUMIN`, and `PKMYT1` inhibitor `LUNRESERTIB` auto-demoted on `CDK1` via `BAO_0000219` intact-cell `pCDK1` Western blot). Across all $25$ queried kinases, **Tier A** ($8$ kinases: `CDK6`, `CDK2`, `CHEK1` restricted strictly to `LumA`/`HER2-I`, `CDC7` with cell-free `BAO_0000357` `SIMUROSERTIB` $0.424$ nM $K_d$, `CDK9`, `MAPKAPK2` in `HER2-I` only, and `CDK1/5` with `DINACICLIB` / `CYC-065` replacing demoted `LUNRESERTIB`) matches verified selective clinical inhibitors (noting `TRILACICLIB`'s intravenous myeloprotection route and single-document ChEMBL provenance, and an upstream ChEMBL assay-description caveat on `TEGTOCICLIB`/`CDK9` `CHEMBL5736840`), **Tier B** ($14$ kinases including `CSNK1D`, `TBK1`, `IKBKB/CHUK/IKBKE`, `CSNK2A1/2/3`, `DYRK2`, `NEK2`, `PRKAA1/2`, `PRKCI/Z`) defines preclinical drug-discovery white space with zero selective approved drugs, and $3$ queried kinases (`PRKACA/B`, `PRKG1`) are suppressed in `ERBB2+`.
 
 ### Methodological Disclosures
 - **AFDB `pLDDT` coverage:** Unretried EBI HTTP dropouts during full cloud execution left `afdb_plddt` populated on $6.7\%\text{--}6.9\%$ of audited sites; ordered-versus-disordered `pLDDT` claims are omitted from the manuscript and tables.
@@ -59,7 +62,7 @@ alphafold-kinome-brca/
 │   ├── depmap_q3a.py           # 7-arm DepMap 24Q4 ladder (HC3 + Freedman-Lane permutations)
 │   ├── druggability_q3b.py     # ChEMBL + Broad Hub + RDKit PAINS/BRENK + 471-kinase selectivity
 │   └── run_pipeline.py         # End-to-end atomic-checkpoint orchestrator (--mode smoke|full)
-├── tests/                      # 42 deterministic unit & integration tests (0 warnings)
+├── tests/                      # 43 deterministic unit & integration tests (0 warnings)
 ├── data/
 │   ├── dataset_manifest.json   # SHA-256 / MD5 manifest for all 31 raw & derived datasets
 │   └── processed/              # Tracked audited maps, reference controls & breast Parquets
@@ -68,7 +71,7 @@ alphafold-kinome-brca/
 │   └── *.csv / *.json / *.parquet
 └── paper/
     ├── main.tex                # Manuscript source
-    ├── main.pdf                # Compiled 32-page manuscript (0 LaTeX/BibTeX warnings)
+    ├── main.pdf                # Compiled 33-page manuscript (0 LaTeX/BibTeX warnings)
     ├── references.bib          # 43 live-verified citations
     └── figures/                # 6 vector TrueType PDF figures (fig1_light.pdf-fig6_light.pdf)
 ```
@@ -99,7 +102,7 @@ Raw archives larger than 10 MB are excluded from git tracking via `.gitignore` a
 
 Compact pre-streamed DepMap 24Q4 breast cancer matrices (`data/processed/depmap24q4_breast_chronos.parquet`, `data/processed/depmap24q4_breast_expression_tpm_logp1.parquet`), the audited 303-kinase map (`data/processed/johnson303_to_uniprot.csv`), and quarantined clinical positive controls (`data/processed/reference_controls.csv`) are tracked directly in the repository.
 
-### 3. Run Unit & Integration Tests (`42/42` Passing, `0` Warnings)
+### 3. Run Unit & Integration Tests (`43/43` Passing, `0` Warnings)
 
 ```bash
 make test
@@ -161,6 +164,12 @@ pdflatex -interaction=nonstopmode main.tex
 
 ---
 
+## Acknowledgments
+
+We thank **Yannick Buccella, MD** (GI & Molecular Oncology, Stadtspital Zürich) for an independent clinical oncology review of `v1.0.0` that surfaced the `LUNRESERTIB`/`BAO_0000219` intact-cell pharmacodynamic mis-coding and motivated the `CHEK1` subtype-directional gating refinements in `v1.0.1`–`v1.0.2`. Dr. Buccella reviewed `v1.0.0` in an independent advisory capacity and is not a co-author.
+
+---
+
 ## Citation
 
 If you use this audit, code, or benchmark tables in your research, please cite:
@@ -170,9 +179,10 @@ If you use this audit, code, or benchmark tables in your research, please cite:
   author       = {Garibaldi, Immanuel A.},
   title        = {What {AlphaFold-Kinome} Sees and Leaves Unseen in Human Breast Cancer},
   year         = {2026},
-  version      = {v1.0.0},
-  howpublished = {GitHub repository},
-  url          = {https://github.com/ifeigen/alphafold-kinome-brca},
-  note         = {ORCID: 0009-0007-9210-6599}
+  version      = {v1.0.2},
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.25524665},
+  url          = {https://doi.org/10.5281/zenodo.25524665},
+  note         = {GitHub: https://github.com/ifeigen/alphafold-kinome-brca; ORCID: 0009-0007-9210-6599}
 }
 ```
